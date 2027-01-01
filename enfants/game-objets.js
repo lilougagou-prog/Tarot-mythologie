@@ -101,6 +101,32 @@ const HIDDEN_SCENES = [
       { id: "boucle", label: "Boucle d'oreille d'Iris", emoji: "✨", x: 42.6, y: 27.7, r: 3.2 },
     ],
   },
+  {
+    id: "hesperides",
+    title: "Le jardin des Hespérides",
+    image: "assets/objets/hesperides.jpg",
+    ratio: 1144 / 1375,
+    items: [
+      { id: "dragon", label: "Dragon Ladon", emoji: "🐉", x: 59, y: 14.3, r: 7 },
+      { id: "paon", label: "Paon d'Héra", emoji: "🦚", x: 12.5, y: 44.5, r: 7.5 },
+      { id: "cueillie", label: "Pomme d'or cueillie", emoji: "🍎", x: 37.2, y: 11.8, r: 4.5 },
+      { id: "grenouille", label: "Grenouille", emoji: "🐸", x: 77.8, y: 88, r: 5 },
+      { id: "martin", label: "Martin-pêcheur", emoji: "🐦", x: 93, y: 76.3, r: 6.5 },
+      { id: "coupe", label: "Coupe de pommes d'or", emoji: "🍏", x: 40, y: 59.6, r: 6.8 },
+      { id: "amphore", label: "Amphore", emoji: "🏺", x: 19.4, y: 61, r: 7.5 },
+      { id: "coffre", label: "Coffret à l'arbre d'or", emoji: "🧰", x: 65.2, y: 63.9, r: 6.8 },
+      { id: "couronne", label: "Couronne de laurier", emoji: "🌿", x: 50.4, y: 67.3, r: 6.5 },
+      { id: "parchemin", label: "Parchemin", emoji: "📜", x: 33.5, y: 68.7, r: 6 },
+      { id: "dague", label: "Dague en or", emoji: "🗡️", x: 60.5, y: 73.2, r: 5 },
+      { id: "raisin", label: "Grappe de raisin", emoji: "🍇", x: 94, y: 64.5, r: 6 },
+      { id: "sablier", label: "Sablier", emoji: "⏳", x: 57.4, y: 52.3, r: 5.3 },
+      { id: "sphere", label: "Sphère des astres", emoji: "🌐", x: 67.5, y: 49.5, r: 6 },
+      { id: "temple", label: "Temple sur la colline", emoji: "🏛️", x: 44.8, y: 25.4, r: 5 },
+      { id: "cascade", label: "Petite cascade", emoji: "💧", x: 48.2, y: 32.6, r: 3.6 },
+      { id: "flacon", label: "Petit flacon", emoji: "🧪", x: 62.8, y: 54.9, r: 2.9 },
+      { id: "petitepomme", label: "Toute petite pomme", emoji: "🟡", x: 68.4, y: 13.3, r: 2.8 },
+    ],
+  },
 ];
 
 const HUNT_HIT_RADIUS = 5.5; // % de la largeur de l'image, sauf override par objet (r)
