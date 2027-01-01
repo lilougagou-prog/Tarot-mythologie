@@ -5,7 +5,7 @@ Application web (PWA) pour enfants dès 6 ans, pour découvrir les dieux et hér
 Pour la tester en local : servir ce dossier avec n'importe quel serveur statique (ex. `npx serve enfants` ou `python3 -m http.server` depuis `enfants/`) et ouvrir `index.html`. Le déploiement se fait comme un site statique classique, à l'adresse `/enfants/`.
 
 ## Contenu
-21 fiches (les 12 Olympiens + Hadès, Perséphone, Héraclès, Pan, Hestia, Circé, Hygie, Hécate et Iris), chacune avec un nom, un titre, un domaine, un symbole, une description et une « info rigolote », pensées pour un enfant de 6 ans (pas de scène violente ou effrayante). Les 21 ont désormais un portrait et un attribut illustrés (`PORTRAIT_IMAGES`/`ATTRIBUTE_IMAGES`).
+29 fiches (les 12 Olympiens + Hadès, Perséphone, Héraclès, Pan, Hestia, Circé, Hygie, Hécate, Iris, Médée, Hélios, Éos, Méduse, Hébé, Ilithyie, les Hespérides et Amphitrite), chacune avec un nom, un titre, un domaine, un symbole, une description et une « info rigolote », pensées pour un enfant de 6 ans (pas de scène violente ou effrayante). Les 21 premiers ont un portrait et un attribut illustrés (`PORTRAIT_IMAGES`/`ATTRIBUTE_IMAGES`, mémo et attributs). La galerie et les fiches préfèrent les grands portraits de `GALLERY_IMAGES` (`assets/galerie/`, 480 × 640) quand il y en a un.
 
 Les portraits sont toujours recadrés uniquement au ratio 3/4 des cartes (mémo, galerie, fiche), jamais recoupés pour cacher un objet tenu par le personnage : même si l'attribut est parfois visible sur le portrait (ex. Hécate et ses torches), on garde l'illustration complète plutôt qu'un cadrage serré artificiel.
 

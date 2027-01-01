@@ -145,7 +145,7 @@ function renderHome(container) {
       <span class="gallery-banner-sub">Découvre tous les dieux et héros</span>
     </span>
     <span class="gallery-banner-faces" aria-hidden="true">
-      ${["athena", "zeus", "aphrodite"].map((id) => `<img src="${PORTRAIT_IMAGES[id]}" alt="">`).join("")}
+      ${["poseidon", "ilithyie", "persephone"].map((id) => `<img src="${galleryPortrait(id)}" alt="">`).join("")}
     </span>`;
   container.appendChild(gallery);
 
@@ -188,7 +188,7 @@ function renderGalerie(container) {
     card.className = "god-card";
     card.style.setProperty("--god-color", g.color);
     const found = p.discovered.includes(g.id);
-    const portrait = PORTRAIT_IMAGES[g.id];
+    const portrait = galleryPortrait(g.id);
     const badge = portrait
       ? `<div class="god-card-badge god-card-portrait">${vivant_html(g)}</div>`
       : `<div class="god-card-badge">${renderSymbolBadge(g.symbol)}</div>`;
@@ -219,9 +219,11 @@ function renderFiche(container, id) {
   const prev = GODS[(idx - 1 + GODS.length) % GODS.length];
   const next = GODS[(idx + 1) % GODS.length];
 
-  const portrait = PORTRAIT_IMAGES[god.id];
+  const portrait = galleryPortrait(god.id);
   const ficheBadge = portrait
-    ? `<button type="button" class="fiche-badge fiche-portrait" aria-label="Animer ${god.name}">${vivant_html(god)}</button>`
+    ? `<div class="fiche-portraits">${[god.id, ...(EXTRA_PORTRAITS[god.id] || [])]
+      .map((key) => `<button type="button" class="fiche-badge fiche-portrait" aria-label="Animer ${god.name}">${vivant_html(god, key)}</button>`)
+      .join("")}</div>`
     : `<div class="fiche-badge">${renderSymbolBadge(god.symbol)}</div>`;
 
   const wrap = document.createElement("section");
@@ -234,7 +236,7 @@ function renderFiche(container, id) {
     <div class="fiche-title">${god.title}</div>
     <div class="fiche-domain">✦ ${god.domain}</div>
     <p class="fiche-desc">${god.description}</p>
-    <div class="fiche-symbol">Son symbole : <strong>${god.symbolName}</strong></div>
+    <div class="fiche-symbol">${god.id === "hesperides" ? "Leur" : "Son"} symbole : <strong>${god.symbolName}</strong></div>
     <div class="fiche-funfact">
       <div class="fiche-funfact-label">💡 Le sais-tu ?</div>
       <div>${god.funFact}</div>
@@ -251,13 +253,14 @@ function renderFiche(container, id) {
   container.appendChild(wrap);
 
   // toucher le portrait : une gerbe de cœurs, d'étincelles, de feuilles...
-  const [scene] = vivant_start(wrap);
-  const button = wrap.querySelector(".fiche-portrait");
-  if (scene && button) button.addEventListener("click", () => {
-    scene.burst();
-    button.classList.remove("pop");
-    void button.offsetWidth; // relance l'animation
-    button.classList.add("pop");
+  vivant_start(wrap).forEach((scene) => {
+    const button = scene.el.closest(".fiche-portrait");
+    button.addEventListener("click", () => {
+      scene.burst();
+      button.classList.remove("pop");
+      void button.offsetWidth; // relance l'animation
+      button.classList.add("pop");
+    });
   });
 }
 

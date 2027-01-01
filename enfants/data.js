@@ -299,6 +299,118 @@ const GODS = [
     funFact:
       "Chaque fois qu'un arc-en-ciel apparaît dans le ciel après la pluie, c'est peut-être Iris qui vient de passer !",
   },
+  {
+    id: "medee",
+    name: "Médée",
+    title: "La magicienne de Colchide",
+    domain: "Les potions et les sortilèges",
+    symbol: "chaudron",
+    symbolName: "Le chaudron",
+    color: "#862e9c",
+    accent: "#e5dbff",
+    description:
+      "Médée est une princesse et une grande magicienne, la nièce de Circé. Grâce à ses potions, elle a aidé Jason et les Argonautes à rapporter la Toison d'or.",
+    funFact:
+      "Son grand-père est Hélios, le dieu du Soleil ! Il lui a offert un char tiré par des dragons volants.",
+  },
+  {
+    id: "helios",
+    name: "Hélios",
+    title: "Le dieu du Soleil",
+    domain: "La lumière du jour",
+    symbol: "soleil",
+    symbolName: "Le Soleil",
+    color: "#e67700",
+    accent: "#ffec99",
+    description:
+      "Chaque matin, Hélios traverse le ciel sur son char tiré par quatre chevaux de feu. C'est lui qui apporte la lumière du jour.",
+    funFact:
+      "Le soir, il rentre chez lui en dormant dans une immense coupe d'or qui flotte sur l'océan !",
+  },
+  {
+    id: "eos",
+    name: "Éos",
+    title: "La déesse de l'aurore",
+    domain: "Le lever du jour",
+    symbol: "aurore",
+    symbolName: "L'aurore",
+    color: "#f76707",
+    accent: "#ffd8c2",
+    description:
+      "Éos est la sœur d'Hélios. Tous les matins, elle se lève avant lui et colorie le ciel en rose et en orange pour annoncer le jour.",
+    funFact:
+      "L'insecte dans sa main est une cigale : c'est Tithon, son amoureux. La légende raconte qu'il a été changé en cigale et qu'il chante encore !",
+  },
+  {
+    id: "meduse",
+    name: "Méduse",
+    title: "La Gorgone aux serpents",
+    domain: "Le regard qui change en pierre",
+    symbol: "serpent",
+    symbolName: "Le serpent",
+    color: "#5c940d",
+    accent: "#d8f5a2",
+    description:
+      "Méduse a des serpents à la place des cheveux ! Celui qui croise son regard est aussitôt changé en statue de pierre.",
+    funFact:
+      "Pégase, le magnifique cheval ailé, est l'enfant de Méduse et de Poséidon !",
+  },
+  {
+    id: "hebe",
+    name: "Hébé",
+    title: "La déesse de la jeunesse",
+    domain: "La jeunesse",
+    symbol: "coupe",
+    symbolName: "La coupe de nectar",
+    color: "#d6336c",
+    accent: "#ffdeeb",
+    description:
+      "Hébé est la fille de Zeus et d'Héra. Aux banquets de l'Olympe, elle verse aux dieux le nectar, une boisson magique.",
+    funFact:
+      "Quand Héraclès est devenu un dieu, c'est Hébé qu'il a épousée !",
+  },
+  {
+    id: "ilithyie",
+    name: "Ilithyie",
+    title: "La déesse des naissances",
+    domain: "Les mamans et les bébés",
+    symbol: "flambeau",
+    symbolName: "Le flambeau",
+    color: "#2b8a3e",
+    accent: "#d3f9d8",
+    description:
+      "Ilithyie est la fille de Zeus et d'Héra. Elle veille sur les mamans quand un bébé va naître, et elle guide les nouveau-nés vers la lumière.",
+    funFact:
+      "Pour la naissance d'Apollon, tout le monde l'a attendue neuf jours ! Iris a dû lui promettre un grand collier d'or pour qu'elle vienne vite.",
+  },
+  {
+    id: "hesperides",
+    name: "Les Hespérides",
+    title: "Les nymphes du soir",
+    domain: "Le jardin aux pommes d'or",
+    symbol: "pomme",
+    symbolName: "La pomme d'or",
+    color: "#b08900",
+    accent: "#fff3bf",
+    description:
+      "Les Hespérides sont des sœurs qui vivent tout à l'ouest du monde, là où le soleil se couche. Elles prennent soin du pommier aux pommes d'or d'Héra.",
+    funFact:
+      "Leur jardin est gardé par Ladon, un dragon enroulé autour de l'arbre. Tu peux le retrouver dans le jeu des objets cachés !",
+  },
+  {
+    id: "amphitrite",
+    name: "Amphitrite",
+    title: "La reine de la mer",
+    domain: "Les vagues et les animaux marins",
+    symbol: "coquillage",
+    symbolName: "Le coquillage",
+    color: "#1098ad",
+    accent: "#c5f6fa",
+    description:
+      "Amphitrite est la reine de la mer et la femme de Poséidon. Elle vit dans un palais doré au fond de l'eau, entourée de dauphins et de poissons.",
+    funFact:
+      "Quand Poséidon l'a demandée en mariage, elle s'est cachée ! C'est un dauphin qui l'a retrouvée et convaincue. Pour le remercier, Poséidon l'a placé parmi les étoiles.",
+  },
 ];
 
 function getGod(id) {
@@ -310,7 +422,7 @@ function shuffleArray(arr) {
 }
 
 // Portraits et cartes-attributs illustrés (Mémo, galerie, fiches, Retrouve
-// les attributs) — 21 des 21 dieux/héros en ont désormais un.
+// les attributs). Les dieux ajoutés ensuite n'ont qu'un portrait de galerie.
 const PORTRAIT_IMAGES = {
   zeus: "assets/memo/zeus.jpg",
   hera: "assets/memo/hera.jpg",
@@ -358,6 +470,35 @@ const ATTRIBUTE_IMAGES = {
   hecate: "assets/memo/hecate-attr.jpg",
   iris: "assets/memo/iris-attr.jpg",
 };
+
+// Portraits de la galerie et des fiches (assets/galerie/), prioritaires sur
+// PORTRAIT_IMAGES. Le mémo et les attributs gardent PORTRAIT_IMAGES, et le mémo
+// se sert d'ici pour les dieux qui n'ont pas d'autre portrait.
+const GALLERY_IMAGES = {
+  zeus: "assets/galerie/zeus.jpg",
+  poseidon: "assets/galerie/poseidon.jpg",
+  apollon: "assets/galerie/apollon.jpg",
+  artemis: "assets/galerie/artemis.jpg",
+  ares: "assets/galerie/ares.jpg",
+  aphrodite: "assets/galerie/aphrodite.jpg",
+  hades: "assets/galerie/hades.jpg",
+  persephone: "assets/galerie/persephone.jpg",
+  heracles: "assets/galerie/heracles.jpg",
+  circe: "assets/galerie/circe.jpg",
+  iris: "assets/galerie/iris.jpg",
+  iris2: "assets/galerie/iris2.jpg",
+  medee: "assets/galerie/medee.jpg",
+  helios: "assets/galerie/helios.jpg",
+  eos: "assets/galerie/eos.jpg",
+  meduse: "assets/galerie/meduse.jpg",
+  hebe: "assets/galerie/hebe.jpg",
+  ilithyie: "assets/galerie/ilithyie.jpg",
+  hesperides: "assets/galerie/hesperides.jpg",
+  amphitrite: "assets/galerie/amphitrite.jpg",
+};
+const galleryPortrait = (id) => GALLERY_IMAGES[id] || PORTRAIT_IMAGES[id];
+// seconds portraits, montrés à côté du premier sur la fiche
+const EXTRA_PORTRAITS = { iris: ["iris2"] };
 
 function randomGods(count, excludeIds) {
   const pool = GODS.filter((g) => !excludeIds || !excludeIds.includes(g.id));

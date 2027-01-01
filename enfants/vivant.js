@@ -15,36 +15,46 @@
 //          ou "braise" ; from: [x, y, dispersion] pour partir d'un point précis
 // ============================================================================
 const LIVING = {
-  zeus: { face: [60, 16], shine: [[33, 46], [81, 47], [61, 54], [60, 97]], glow: [[14, 27, 30, "#fff6b0"], [30, 80, 24, "#fff6b0"]], flash: true, float: { motif: "braise", colors: ["#fff3a0", "#ffffff"], up: true, from: [20, 55, 16] } },
+  zeus: { face: [54, 24], shine: [[77, 41], [84, 60], [47, 72]], glow: [[8, 20, 30, "#fff3b0"], [13, 58, 26, "#fff3b0"]], flash: true, float: { motif: "braise", colors: ["#fff3a0", "#ffffff"], up: true, from: [12, 50, 12] } },
   hera: { face: [60, 19], shine: [[15, 19], [44, 3], [75, 46], [61, 52], [63, 85]], float: { motif: "plumePaon", colors: ["#2fb78f"], fg2: "#1c2f9c" } },
-  poseidon: { face: [63, 19], shine: [[77, 42], [23, 5], [9, 8]], float: { motif: "bulle", colors: ["#d8f4ff"], up: true } },
+  poseidon: { face: [61, 28], shine: [[13, 28], [14, 5], [33, 30], [31, 66]], float: { motif: "bulle", colors: ["#d8f4ff"], up: true } },
   demeter: { face: [53, 24], shine: [[51, 12], [90, 32], [83, 46], [5, 61], [48, 54]], float: { motif: "epi", colors: ["#f2b824"] } },
   athena: { face: [55, 21], shine: [[63, 11], [12, 20], [60, 93], [69, 48], [25, 49]], float: { motif: "rameau", colors: ["#7fa63a"] } },
-  apollon: { face: [60, 15], shine: [[65, 39], [90, 39], [86, 29], [72, 75], [50, 51], [30, 79]], glow: [[74, 56, 34, "#ffe28a"]], float: { motif: "note", colors: ["#ffffff", "#ffd43b"], up: true } },
-  artemis: { face: [47, 24], shine: [[39, 47], [10, 5], [58, 86]], float: { motif: "feuille", colors: ["#6fae2c", "#a3c948"] } },
-  ares: { face: [50, 22], shine: [[16, 12], [88, 90], [72, 70], [57, 11], [36, 50]], float: { motif: "braise", colors: ["#ffb347", "#ff6b35"], up: true } },
-  aphrodite: { face: [47, 22], shine: [[68, 12], [42, 92], [50, 54]], float: { motif: "coeur", colors: ["#ff7eb6", "#ffb3d1"], up: true } },
+  apollon: { face: [48, 17], shine: [[11, 44], [64, 36], [49, 4], [41, 79], [80, 52]], glow: [[49, 14, 44, "#ffe9a0"]], float: { motif: "note", colors: ["#ffffff", "#ffe066"], up: true } },
+  artemis: { face: [55, 23], shine: [[46, 8], [36, 60], [25, 76]], float: { motif: "feuille", colors: ["#6fae2c", "#a3c948"] } },
+  ares: { face: [58, 26], shine: [[6, 18], [80, 86], [58, 12], [63, 43]], float: { motif: "braise", colors: ["#ffb347", "#ff6b35"], up: true } },
+  aphrodite: { face: [46, 19], shine: [[38, 9], [58, 11], [49, 57], [46, 38], [8, 88]], float: { motif: "coeur", colors: ["#ff7eb6", "#ffb3d1"], up: true } },
   hephaistos: { face: [48, 32], shine: [[52, 28], [22, 77], [60, 77]], glow: [[90, 62, 36, "#ff8a2a"], [97, 92, 28, "#ff6a1a"]], float: { motif: "braise", colors: ["#ffb347", "#ff7a1a"], up: true, from: [86, 88, 20] } },
   hestia: { face: [57, 22], shine: [[27, 44], [63, 82]], glow: [[62, 68, 32, "#ffc04a"]], float: { motif: "braise", colors: ["#ffd27a", "#ff9a3c"], up: true, from: [62, 64, 9] } },
   hermes: { face: [60, 21], shine: [[12, 17], [65, 9], [67, 50], [17, 28], [30, 50]], float: { motif: "aile", colors: ["#ffffff"] } },
   dionysos: { face: [50, 22], shine: [[25, 67], [24, 49], [34, 65], [68, 39]], float: { motif: "vigne", colors: ["#6fae2c", "#8e35a8"] } },
-  hades: { face: [62, 45], shine: [[60, 12], [83, 25], [38, 80], [10, 40]], glow: [[60, 20, 36, "#8f7bff"]], float: { motif: "braise", colors: ["#b3a4ff", "#7f6bff"], up: true } },
-  persephone: { face: [63, 42], shine: [[28, 75], [63, 82], [42, 50]], float: { motif: "fleur", colors: ["#ffffff", "#ffc2dd"], fg2: "#ffd43b" } },
-  heracles: { face: [57, 40], shine: [[28, 65]], float: { motif: "etoile", colors: ["#ffd43b", "#fff3bf"] } },
+  hades: { face: [49, 24], shine: [[40, 8], [62, 9], [66, 45], [69, 81]], glow: [[49, 14, 40, "#8f7bff"]], float: { motif: "braise", colors: ["#b3a4ff", "#7f6bff"], up: true } },
+  persephone: { face: [66, 33], shine: [[31, 50], [22, 38], [34, 77], [50, 62]], float: { motif: "fleur", colors: ["#ff6b81", "#ffc2dd"], fg2: "#ffd43b" } },
+  heracles: { face: [44, 22], shine: [[40, 75], [28, 50]], float: { motif: "etoile", colors: ["#ffd43b", "#fff3bf"] } },
   pan: { face: [52, 42], shine: [[53, 62], [70, 62]], float: { motif: "note", colors: ["#ffffff", "#ffe066"], up: true } },
-  circe: { face: [52, 25], shine: [[53, 7], [48, 56], [42, 82], [7, 21]], glow: [[67, 86, 30, "#ffe066"], [76, 68, 22, "#d9ffb0"]], float: { motif: "etoile", colors: ["#ffe066", "#e0b0ff"], up: true, from: [68, 78, 16] } },
+  circe: { face: [43, 15], shine: [[41, 4], [43, 52], [7, 49], [34, 16]], glow: [[7, 47, 16, "#e0b0ff"]], float: { motif: "etoile", colors: ["#ffe066", "#e0b0ff"], up: true } },
   hygie: { face: [57, 27], shine: [[30, 46], [65, 46], [50, 69], [18, 67]], float: { motif: "feuille", colors: ["#4fa83d", "#9fd356"] } },
   hecate: { face: [49, 34], zoom: 1.13, shine: [[20, 8], [78, 8], [49, 55], [49, 20]], glow: [[49, 7, 20, "#fffbe0"], [8, 28, 24, "#ffb340"], [93, 33, 24, "#ffb340"]], float: { motif: "etoile", colors: ["#ffffff", "#ffe9a8"] } },
-  iris: { face: [57, 27], shine: [[17, 32], [45, 56], [78, 65], [62, 84], [50, 11]], float: { motif: "braise", colors: ["#ff6b6b", "#ffb347", "#ffe066", "#69db7c", "#4dabf7", "#b197fc"], up: true } },
+  iris: { face: [59, 27], shine: [[61, 45], [55, 67], [52, 20], [20, 15], [90, 10]], float: { motif: "braise", colors: ["#ff6b6b", "#ffb347", "#ffe066", "#69db7c", "#4dabf7", "#b197fc"], up: true } },
+  iris2: { face: [60, 28], shine: [[36, 20], [50, 66], [62, 44]], float: { motif: "braise", colors: ["#ff6b6b", "#ffb347", "#ffe066", "#69db7c", "#4dabf7", "#b197fc"], up: true } },
+  medee: { face: [49, 18], shine: [[49, 7], [39, 23], [59, 23], [42, 48], [52, 63]], glow: [[77, 71, 28, "#b060ff"], [7, 72, 16, "#ffc04a"]], float: { motif: "etoile", colors: ["#d9a8ff", "#ffe066"], up: true, from: [77, 66, 14] } },
+  helios: { face: [35, 24], shine: [[35, 7], [22, 36], [53, 45], [87, 94]], glow: [[35, 20, 50, "#ffe680"]], float: { motif: "braise", colors: ["#ffe066", "#ffb347"], up: true } },
+  eos: { face: [43, 20], shine: [[32, 11], [54, 11], [52, 39]], glow: [[91, 47, 28, "#ffd9a0"]], float: { motif: "fleur", colors: ["#ffb3c7", "#ffd0a8"], fg2: "#fff3bf" } },
+  meduse: { face: [65, 30], shine: [[58, 68], [14, 50], [55, 10], [42, 37]], float: { motif: "braise", colors: ["#9be37a", "#e0c060"], up: true } },
+  hebe: { face: [41, 20], shine: [[61, 63], [86, 46], [65, 80]], glow: [[65, 54, 18, "#ffe27a"]], float: { motif: "fleur", colors: ["#ffffff", "#ffc2dd"], fg2: "#ffd43b" } },
+  ilithyie: { face: [50, 32], shine: [[16, 64], [42, 11], [64, 57]], glow: [[10, 20, 40, "#fff0c0"]], float: { motif: "feuille", colors: ["#8fbf5a", "#c8dc8a"] } },
+  hesperides: { face: [50, 36], zoom: 1.16, shine: [[71, 12], [83, 8], [35, 41], [54, 60]], float: { motif: "feuille", colors: ["#ffd43b", "#8fbf3a"] } },
+  amphitrite: { face: [49, 17], shine: [[43, 8], [35, 36], [60, 75], [50, 90]], float: { motif: "bulle", colors: ["#d8f4ff"], up: true } },
 };
 
 const vi_still = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // balise du portrait, à animer ensuite avec vivant_start
-function vivant_html(god) {
-  const { face: [x, y], zoom } = LIVING[god.id] || { face: [50, 30] };
-  return `<div class="living" data-god="${god.id}" style="--fx:${x}%;--fy:${y}%${zoom ? `;--zoom:${zoom}` : ""};--delay:-${(god.id.charCodeAt(1) * 7) % 18}s">
-    <img src="${PORTRAIT_IMAGES[god.id]}" alt="${god.name}"><canvas aria-hidden="true"></canvas></div>`;
+// key : une autre image du même dieu (EXTRA_PORTRAITS dans data.js)
+function vivant_html(god, key = god.id) {
+  const { face: [x, y], zoom } = LIVING[key] || { face: [50, 30] };
+  return `<div class="living" data-god="${key}" style="--fx:${x}%;--fy:${y}%${zoom ? `;--zoom:${zoom}` : ""};--delay:-${(key.charCodeAt(1) * 7) % 18}s">
+    <img src="${galleryPortrait(key)}" alt="${god.name}"><canvas aria-hidden="true"></canvas></div>`;
 }
 
 // petite image d'une forme, avec une ombre pour rester lisible sur le ciel

@@ -114,7 +114,7 @@ function renderMemoGame(container) {
       el.type = "button";
       el.className = "memo-card";
       el.style.setProperty("--god-color", god.color);
-      const portrait = PORTRAIT_IMAGES[god.id];
+      const portrait = PORTRAIT_IMAGES[god.id] || GALLERY_IMAGES[god.id];
       // Image posée en fond CSS (background-image + background-size:cover)
       // plutôt qu'en balise <img> : une <img> a son propre mécanisme de
       // taille intrinsèque, source d'ennuis par le passé (voir styles.css).
