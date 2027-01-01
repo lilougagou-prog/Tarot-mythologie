@@ -1,20 +1,13 @@
 // ============================================================================
 // Mini Olympe — mini-jeu Coloriage
-// Deux moteurs cohabitent :
-//  - un dessin illustré (PNG trait noir), découpé automatiquement en zones
-//    (zones.js) puis colorié zone par zone sur canvas, pour les dieux listés
-//    dans COLORING_IMAGES ;
-//  - à défaut, l'emblème vectoriel généré en JS (icons.js) avec ses régions
-//    déjà découpées.
+// Chaque dessin au trait est découpé en zones (zones.js), puis colorié sur un
+// canvas avec des couleurs, motifs, dégradés, paillettes et relief
+// (peintures.js). Les dieux sans illustration utilisent leur emblème vectoriel
+// (icons.js), transformé en image et colorié par le même moteur.
 // Ajouter une illustration : déposer le PNG dans assets/coloriage/ et ajouter
-// une entrée dans COLORING_IMAGES ci-dessous. Rien d'autre à changer.
+// une entrée dans COLORING_IMAGES ci-dessous. Pour qu'elle ait aussi ses
+// « Grandes zones », lui ajouter une entrée dans groupes.js.
 // ============================================================================
-
-const COL_PALETTE = [
-  "#e03131", "#f76707", "#f59f00", "#ffd43b", "#66a80f", "#12b886",
-  "#15aabf", "#1c7ed6", "#3b5bdb", "#9c36b5", "#e64980", "#a15c2a",
-  "#ffe0bd", "#f1c27d", "#c68642", "#8d5524", "#495057", "#ffffff",
-];
 
 const COLORING_IMAGES = {
   zeus: "assets/coloriage/zeus.png",
@@ -62,10 +55,10 @@ const COL_PAPER_WHITE = 245;
 // plus petites que cette part du dessin (le ciel ne se remplit pas par erreur)
 const COL_DRAG_MAX_SHARE = 0.012;
 
-function col_hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
+// groupes qui restent plats quand le relief est actif (arrière-plans)
+// force du relief sur la peau : plus douce, pour ne pas marquer les visages
+const COL_SKIN_RELIEF = 0.35;
+const COL_FLAT_GROUPS = ["ciel", "fond", "cadre", "mer", "disque"];
 
 // Enregistre/partage un <canvas> en PNG. Sur téléphone (partage de fichiers
 // pris en charge), ouvre la feuille de partage native — l'enfant peut choisir
@@ -92,33 +85,6 @@ function col_downloadCanvas(canvas, filename) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }, "image/png");
-}
-
-// Même chose pour l'emblème SVG (moteur 1) : on le redessine sur un canvas
-// avant de l'enregistrer, un fichier .svg ne se sauvegarde pas dans Photos.
-function col_downloadSvg(svgEl, filename) {
-  const clone = svgEl.cloneNode(true);
-  clone.querySelectorAll("[data-region]").forEach((region) => {
-    const fill = region.style.fill;
-    if (fill) region.setAttribute("fill", fill);
-  });
-  const svgString = new XMLSerializer().serializeToString(clone);
-  const svgUrl = URL.createObjectURL(new Blob([svgString], { type: "image/svg+xml;charset=utf-8" }));
-  const img = new Image();
-  img.onload = () => {
-    const vb = svgEl.viewBox.baseVal;
-    const scale = 2;
-    const canvas = document.createElement("canvas");
-    canvas.width = (vb.width || img.naturalWidth) * scale;
-    canvas.height = (vb.height || img.naturalHeight) * scale;
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    URL.revokeObjectURL(svgUrl);
-    col_downloadCanvas(canvas, filename);
-  };
-  img.src = svgUrl;
 }
 
 function renderColoriagePicker(container) {
@@ -157,15 +123,47 @@ function renderColoriageGame(container, godId) {
     container.innerHTML = `<p class="empty-msg">Ce personnage n'existe pas encore.</p>`;
     return;
   }
-  if (COLORING_IMAGES[god.id]) {
-    renderColoriageImageGame(container, god);
-  } else {
-    renderColoriageEmblemGame(container, god);
-  }
+  renderColoriageCanvasGame(container, god);
 }
 
-// --- coquille commune : entête + emplacement du dessin + palette ----------
-function col_buildShell(container, god, contentHtml) {
+// --- emblème vectoriel -> images ------------------------------------------
+// Renvoie le dessin au trait, et une carte où chaque région a sa propre couleur
+// (pour retrouver les « Grandes zones »).
+function col_emblemImages(god) {
+  const { svg, regionIds } = buildColoringPage(god);
+  const build = (regionStyle) => {
+    const holder = document.createElement("div");
+    holder.innerHTML = svg;
+    const el = holder.firstElementChild;
+    el.setAttribute("width", "850");
+    el.setAttribute("height", "850");
+    el.querySelectorAll("[data-region]").forEach(regionStyle);
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(el));
+  };
+  return {
+    lines: build((region) => {
+      region.setAttribute("fill", "#ffffff");
+      region.setAttribute("stroke", "#2b2b2b");
+      region.setAttribute("stroke-width", "3");
+    }),
+    regions: build((region) => {
+      // un niveau de rouge par région
+      region.setAttribute("fill", `rgb(${(regionIds.indexOf(region.getAttribute("data-region")) + 1) * 12},0,0)`);
+    }),
+  };
+}
+
+function col_loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+// --- coquille : entête + dessin + boîte à peintures ------------------------
+function col_buildShell(container, god) {
   const wrap = document.createElement("section");
   wrap.className = "coloriage-screen";
   wrap.innerHTML = `
@@ -176,9 +174,29 @@ function col_buildShell(container, god, contentHtml) {
         <div class="coloriage-sub">${god.symbolName}</div>
       </div>
     </div>
-    ${contentHtml}
+    <div class="coloring-svg-wrap coloring-canvas-wrap">
+      <p class="coloring-loading" id="col-loading">Chargement du dessin…</p>
+      <div class="coloring-stage" id="col-stage" hidden>
+        <canvas class="coloring-canvas" id="col-canvas"></canvas>
+        <canvas class="coloring-sparkles" id="col-sparkles" aria-hidden="true"></canvas>
+      </div>
+    </div>
+    <div class="coloring-switch" role="group" aria-label="Façon de colorier">
+      <button type="button" data-mode="whole" aria-pressed="true">🪄 Grandes zones</button>
+      <button type="button" data-mode="detail" aria-pressed="false">🔍 Détails</button>
+    </div>
     <div class="coloriage-toolbar">
-      <div class="color-palette" role="listbox" aria-label="Couleurs"></div>
+      <div class="paint-tabs" role="group" aria-label="Sorte de peinture">
+        <button type="button" data-tab="flat" aria-pressed="true">Couleurs</button>
+        <button type="button" data-tab="pattern" aria-pressed="false">Motifs</button>
+        <button type="button" data-tab="gradient" aria-pressed="false">Dégradés</button>
+      </div>
+      <div class="color-palette" role="group" aria-label="Peintures"></div>
+      <p class="paint-name" id="col-paint-name" aria-live="polite"></p>
+      <div class="paint-effects">
+        <button type="button" id="col-glitter" aria-pressed="false">✨ Paillettes</button>
+        <button type="button" id="col-relief" aria-pressed="true">🫧 Relief</button>
+      </div>
       <div class="coloriage-buttons">
         <button type="button" class="btn btn-ghost" id="col-undo" disabled>↶ Annuler</button>
         <button type="button" class="btn btn-ghost" id="col-clear">↺ Effacer</button>
@@ -193,135 +211,113 @@ function col_buildShell(container, god, contentHtml) {
   return wrap;
 }
 
-function col_buildPalette(wrap, onSelect) {
+// Affiche les trois familles de peintures ; onSelect reçoit la peinture choisie.
+function col_buildPalette(wrap, god, onSelect) {
   const paletteEl = wrap.querySelector(".color-palette");
-  COL_PALETTE.forEach((color, i) => {
-    const sw = document.createElement("button");
-    sw.type = "button";
-    sw.className = "color-swatch" + (i === 0 ? " selected" : "");
-    sw.style.background = color;
-    sw.setAttribute("aria-label", "Couleur");
-    sw.addEventListener("click", () => {
-      paletteEl.querySelectorAll(".color-swatch").forEach((s) => s.classList.remove("selected"));
-      sw.classList.add("selected");
-      onSelect(color);
+  const nameEl = wrap.querySelector("#col-paint-name");
+  const tabs = wrap.querySelectorAll(".paint-tabs button");
+  const families = { flat: FLAT_PAINTS, pattern: godPatterns(god.id), gradient: GRADIENT_PAINTS };
+  let selected = FLAT_PAINTS[0];
+
+  const select = (paint) => {
+    selected = paint;
+    nameEl.textContent = paint.name;
+    paletteEl.querySelectorAll(".color-swatch").forEach((sw) => {
+      const on = sw.dataset.paint === paint.id;
+      sw.classList.toggle("selected", on);
+      sw.setAttribute("aria-pressed", String(on));
     });
-    paletteEl.appendChild(sw);
-  });
-  return COL_PALETTE[0];
+    onSelect(paint);
+  };
+  const show = (family) => {
+    tabs.forEach((t) => t.setAttribute("aria-pressed", String(t.dataset.tab === family)));
+    paletteEl.dataset.family = family;
+    paletteEl.innerHTML = "";
+    families[family].forEach((paint) => {
+      const sw = document.createElement("button");
+      sw.type = "button";
+      sw.className = "color-swatch";
+      sw.dataset.paint = paint.id;
+      sw.setAttribute("aria-label", paint.name);
+      paintSwatchStyle(sw, paint);
+      sw.addEventListener("click", () => select(paint));
+      paletteEl.appendChild(sw);
+    });
+    select(families[family].find((paint) => paint.id === selected.id) || families[family][0]);
+  };
+  tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
+  show("flat");
 }
 
-// --- moteur 1 : emblème vectoriel, régions déjà découpées (icons.js) ------
-function renderColoriageEmblemGame(container, god) {
-  const { svg, regionIds } = buildColoringPage(god);
-  const painted = new Set();
-  let selectedColor = COL_PALETTE[0];
+// --- le jeu ----------------------------------------------------------------
+// Image affichée = peinture de la zone × relief × encre du trait. La couleur
+// passe sous le trait, qui garde ses dégradés : ni liseré blanc, ni escalier.
+function renderColoriageCanvasGame(container, god) {
+  let paint = FLAT_PAINTS[0];
+  let glitterOn = false;
+  let reliefOn = true;
+  let wholeMode = true; // « Grandes zones » (true) ou « Détails » (false)
   let celebrated = false;
-
-  const wrap = col_buildShell(container, god, `<div class="coloring-svg-wrap">${svg}</div>`);
-  selectedColor = col_buildPalette(wrap, (c) => (selectedColor = c));
-
-  const svgEl = wrap.querySelector(".coloring-svg");
-  const undoBtn = wrap.querySelector("#col-undo");
-  const history = [];
-  svgEl.addEventListener("click", (ev) => {
-    const region = ev.target.closest("[data-region]");
-    if (!region) return;
-    if (region.style.fill && region.dataset.color === selectedColor) return;
-    history.push([region, region.dataset.color || ""]);
-    setRegion(region, selectedColor);
-    undoBtn.disabled = false;
-    checkComplete();
-  });
-
-  function setRegion(region, color) {
-    region.style.fill = color;
-    region.dataset.color = color;
-    const id = region.getAttribute("data-region");
-    if (color) painted.add(id);
-    else painted.delete(id);
-  }
-
-  undoBtn.addEventListener("click", () => {
-    const last = history.pop();
-    if (last) setRegion(last[0], last[1]);
-    undoBtn.disabled = !history.length;
-  });
-
-  wrap.querySelector("#col-clear").addEventListener("click", () => {
-    svgEl.querySelectorAll("[data-region]").forEach((r) => setRegion(r, ""));
-    history.length = 0;
-    undoBtn.disabled = true;
-    celebrated = false;
-    wrap.querySelector("#col-done").hidden = true;
-  });
-
-  wrap.querySelector("#col-save").addEventListener("click", () => {
-    col_downloadSvg(svgEl, `${god.id}-mini-olympe.png`);
-  });
-
-  function checkComplete() {
-    if (celebrated || painted.size < regionIds.length) return;
-    celebrated = true;
-    markColored(god.id);
-    confettiBurst();
-    wrap.querySelector("#col-done").hidden = false;
-  }
-}
-
-// --- moteur 2 : illustration PNG découpée en zones (zones.js) -------------
-// Le dessin affiché = couleur de la zone × encre du trait. La couleur passe
-// sous le trait, qui garde ses dégradés : ni liseré blanc, ni bord en escalier.
-function renderColoriageImageGame(container, god) {
-  let selectedColor = COL_PALETTE[0];
-  let celebrated = false;
-  let ctx, width, height, zones, ink, frame, edges;
-  let zoneColors = []; // couleur "#rrggbb" de chaque zone, ou null
-  let zoneRgb; // la même chose en RGB, pour le rendu
-  let history = []; // un élément par geste : [[zone, couleur précédente], ...]
+  let ctx, width, height, zones, ink, relief, frame, edges;
+  let colors; // couleur RVB de chaque pixel, avant relief et encre
+  let fills = []; // remplissage de chaque zone { paint, box, glitter, key }, ou null
+  let groupOf; // zone -> zones à colorier avec elle (groupes.js)
+  let reliefOf; // force du relief de chaque zone (0 pour les arrière-plans)
+  let dirty; // zones à redessiner au prochain affichage
+  let history = []; // un élément par geste : [[zone, remplissage précédent], ...]
   let stroke = null; // geste en cours
   let renderQueued = false;
-  let groupOf; // zone -> toutes les zones à colorier avec elle (groupes.js)
-  let wholeMode = true; // « Grandes zones » (true) ou « Détails » (false)
 
-  const wrap = col_buildShell(
-    container,
-    god,
-    `<div class="coloring-svg-wrap coloring-canvas-wrap">
-      <p class="coloring-loading" id="col-loading">Chargement du dessin…</p>
-      <canvas class="coloring-canvas" id="col-canvas" hidden></canvas>
-    </div>
-    <div class="coloring-modes" role="group" aria-label="Façon de colorier">
-      <button type="button" class="coloring-mode" data-mode="whole" aria-pressed="true">🪄 Grandes zones</button>
-      <button type="button" class="coloring-mode" data-mode="detail" aria-pressed="false">🔍 Détails</button>
-    </div>`
-  );
-  selectedColor = col_buildPalette(wrap, (c) => (selectedColor = c));
+  const wrap = col_buildShell(container, god);
+  col_buildPalette(wrap, god, (chosen) => (paint = chosen));
 
   const canvas = wrap.querySelector("#col-canvas");
   const loadingEl = wrap.querySelector("#col-loading");
   const doneEl = wrap.querySelector("#col-done");
   const undoBtn = wrap.querySelector("#col-undo");
-  const modeBtns = wrap.querySelectorAll(".coloring-mode");
+  const sparkles = col_createSparkles(wrap.querySelector("#col-sparkles"));
+
+  const modeBtns = wrap.querySelectorAll(".coloring-switch button");
   modeBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       wholeMode = btn.dataset.mode === "whole";
       modeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
     });
   });
+  wrap.querySelector("#col-glitter").addEventListener("click", (ev) => {
+    glitterOn = !glitterOn;
+    ev.currentTarget.setAttribute("aria-pressed", String(glitterOn));
+  });
+  wrap.querySelector("#col-relief").addEventListener("click", (ev) => {
+    reliefOn = !reliefOn;
+    ev.currentTarget.setAttribute("aria-pressed", String(reliefOn));
+    if (!zones) return;
+    fills.forEach((fill, z) => fill && (dirty[z] = 1));
+    queueRender();
+  });
 
-  const img = new Image();
-  img.onload = () => {
+  const emblem = COLORING_IMAGES[god.id] ? null : col_emblemImages(god);
+  Promise.all([col_loadImage(emblem ? emblem.lines : COLORING_IMAGES[god.id]), emblem && col_loadImage(emblem.regions)])
+    .then(([img, regionImg]) => start(img, regionImg))
+    .catch(() => {
+      loadingEl.textContent = "Impossible de charger le dessin. Réessaie plus tard.";
+    });
+
+  function start(img, regionImg) {
     const scale = Math.min(1, COL_CANVAS_MAX_WIDTH / img.naturalWidth);
     width = Math.round(img.naturalWidth * scale);
     height = Math.round(img.naturalHeight * scale);
     canvas.width = width;
     canvas.height = height;
     ctx = canvas.getContext("2d", { willReadFrequently: true });
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, width, height);
-    ctx.drawImage(img, 0, 0, width, height);
-    frame = ctx.getImageData(0, 0, width, height);
+    const readImage = (source) => {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(source, 0, 0, width, height);
+      return ctx.getImageData(0, 0, width, height);
+    };
+    const regionMap = regionImg && readImage(regionImg).data;
+    frame = readImage(img);
 
     const size = width * height;
     const luma = new Uint8Array(size);
@@ -330,26 +326,26 @@ function renderColoriageImageGame(container, god) {
       luma[i] = frame.data[o] * 0.299 + frame.data[o + 1] * 0.587 + frame.data[o + 2] * 0.114;
       ink[i] = Math.min(1, luma[i] / COL_PAPER_WHITE);
     }
+    relief = buildRelief(luma, width, height);
     (COLORING_SEAMS[god.id] || []).forEach((seam) => drawSeam(luma, seam.map((v) => v * scale)));
 
     zones = zones_build(luma, width, height);
-    zoneColors = new Array(zones.count).fill(null);
-    zoneRgb = new Uint8Array(zones.count * 3).fill(255);
+    fills = new Array(zones.count).fill(null);
+    colors = new Uint8ClampedArray(size * 3).fill(255);
+    dirty = new Uint8Array(zones.count).fill(1);
+    reliefOf = new Float32Array(zones.count).fill(1);
     edges = findEdges();
-    groupOf = buildGroups(scale);
-    for (let z = 0; z < zones.count; z++) paintZonePixels(z);
-    ctx.putImageData(frame, 0, 0);
+    groupOf = regionMap ? buildRegionGroups(regionMap) : buildGroups(scale);
+    sparkles.resize(width, height);
+    renderQueued = true;
+    flushRender();
     loadingEl.hidden = true;
-    canvas.hidden = false;
-  };
-  img.onerror = () => {
-    loadingEl.textContent = "Impossible de charger le dessin. Réessaie plus tard.";
-  };
-  img.src = COLORING_IMAGES[god.id];
+    wrap.querySelector("#col-stage").hidden = false;
+  }
 
   function buildGroups(scale) {
     const result = new Array(zones.count);
-    Object.values(COLORING_GROUPS[god.id] || {}).forEach((points) => {
+    Object.entries(COLORING_GROUPS[god.id] || {}).forEach(([name, points]) => {
       const members = new Set();
       for (let k = 0; k < points.length; k += 2) {
         const x = Math.min(width - 1, Math.round(points[k] * scale));
@@ -357,8 +353,38 @@ function renderColoriageImageGame(container, god) {
         members.add(zones.zoneOf[y * width + x]);
       }
       const list = [...members].filter((z) => !result[z]);
-      list.forEach((z) => (result[z] = list));
+      list.forEach((z) => {
+        result[z] = list;
+        if (COL_FLAT_GROUPS.includes(name)) reliefOf[z] = 0;
+        else if (name === "peau") reliefOf[z] = COL_SKIN_RELIEF;
+      });
     });
+    return result;
+  }
+
+  // emblème : une grande zone par région du dessin vectoriel
+  function buildRegionGroups(regionMap) {
+    const byRegion = new Map();
+    for (let z = 0; z < zones.count; z++) {
+      const votes = new Map();
+      for (let k = zones.start[z]; k < zones.start[z + 1]; k++) {
+        const o = zones.pixels[k] * 4;
+        const id = regionMap[o + 1] > 20 ? 0 : Math.round(regionMap[o] / 12);
+        votes.set(id, (votes.get(id) || 0) + 1);
+      }
+      const region = [...votes].sort((a, b) => b[1] - a[1])[0][0];
+      if (!region) {
+        reliefOf[z] = 0; // papier autour de l'emblème
+        continue;
+      }
+      if (!byRegion.has(region)) byRegion.set(region, []);
+      byRegion.get(region).push(z);
+    }
+    const result = new Array(zones.count);
+    byRegion.forEach((list, region) => list.forEach((z) => {
+      result[z] = list;
+      if (region === 1) reliefOf[z] = 0; // le fond
+    }));
     return result;
   }
 
@@ -393,42 +419,29 @@ function renderColoriageImageGame(container, god) {
     return Int32Array.from(list);
   }
 
-  function paintZonePixels(z) {
-    const r = zoneRgb[z * 3];
-    const g = zoneRgb[z * 3 + 1];
-    const b = zoneRgb[z * 3 + 2];
-    for (let k = zones.start[z]; k < zones.start[z + 1]; k++) {
-      const i = zones.pixels[k];
-      const o = i * 4;
-      frame.data[o] = r * ink[i];
-      frame.data[o + 1] = g * ink[i];
-      frame.data[o + 2] = b * ink[i];
-      frame.data[o + 3] = 255;
+  // couleur finale d'un pixel : peinture × relief × encre
+  function shadePixel(i, r, g, b, strength) {
+    const v = relief[i] * strength;
+    const o = i * 4;
+    const f = ink[i];
+    if (v < 0) {
+      const m = (1 + v * 0.5) * f;
+      r *= m;
+      g *= m;
+      b *= m;
+    } else {
+      const w = v * 0.5;
+      r = (r + (255 - r) * w) * f;
+      g = (g + (255 - g) * w) * f;
+      b = (b + (255 - b) * w) * f;
     }
+    frame.data[o] = r;
+    frame.data[o + 1] = g;
+    frame.data[o + 2] = b;
+    frame.data[o + 3] = 255;
   }
 
-  function smoothEdges() {
-    const { zoneOf } = zones;
-    for (let k = 0; k < edges.length; k++) {
-      const i = edges[k];
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      for (let dy = -width; dy <= width; dy += width) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const z = zoneOf[i + dy + dx] * 3;
-          r += zoneRgb[z];
-          g += zoneRgb[z + 1];
-          b += zoneRgb[z + 2];
-        }
-      }
-      const o = i * 4;
-      const f = ink[i] / 9;
-      frame.data[o] = r * f;
-      frame.data[o + 1] = g * f;
-      frame.data[o + 2] = b * f;
-    }
-  }
+  const strengthOf = (z) => (reliefOn && fills[z] ? reliefOf[z] : 0);
 
   // un seul affichage par image, même si le doigt traverse plusieurs zones
   function queueRender() {
@@ -436,18 +449,65 @@ function renderColoriageImageGame(container, god) {
     renderQueued = true;
     requestAnimationFrame(flushRender);
   }
+
   function flushRender() {
     if (!renderQueued) return;
     renderQueued = false;
-    smoothEdges();
+    const { zoneOf, start, pixels } = zones;
+    for (let z = 0; z < zones.count; z++) {
+      if (!dirty[z]) continue;
+      const strength = strengthOf(z);
+      for (let k = start[z]; k < start[z + 1]; k++) {
+        const i = pixels[k];
+        shadePixel(i, colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2], strength);
+      }
+    }
+    // frontières : mélange des couleurs voisines
+    for (let k = 0; k < edges.length; k++) {
+      const i = edges[k];
+      if (!dirty[zoneOf[i]] && !dirty[zoneOf[i - 1]] && !dirty[zoneOf[i + 1]] && !dirty[zoneOf[i - width]] && !dirty[zoneOf[i + width]]) continue;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      for (let dy = -width; dy <= width; dy += width) {
+        for (let n = i + dy - 1; n <= i + dy + 1; n++) {
+          r += colors[n * 3];
+          g += colors[n * 3 + 1];
+          b += colors[n * 3 + 2];
+        }
+      }
+      shadePixel(i, r / 9, g / 9, b / 9, strengthOf(zoneOf[i]));
+    }
+    dirty.fill(0);
     ctx.putImageData(frame, 0, 0);
   }
 
-  function setZone(z, color) {
-    zoneColors[z] = color;
-    zoneRgb.set(color ? col_hexToRgb(color) : [255, 255, 255], z * 3);
-    paintZonePixels(z);
+  function setZone(z, fill) {
+    fills[z] = fill;
+    if (fill) {
+      paintPixels(fill.paint, fill.box, fill.glitter, zones.pixels, zones.start[z], zones.start[z + 1], width, colors);
+    } else {
+      for (let k = zones.start[z]; k < zones.start[z + 1]; k++) colors.fill(255, zones.pixels[k] * 3, zones.pixels[k] * 3 + 3);
+    }
+    dirty[z] = 1;
     queueRender();
+  }
+
+  const updateSparkles = () => sparkles.update(zones, width, fills);
+
+  function boxOf(list) {
+    const box = { x0: width, y0: height, x1: 0, y1: 0 };
+    list.forEach((z) => {
+      for (let k = zones.start[z]; k < zones.start[z + 1]; k++) {
+        const x = zones.pixels[k] % width;
+        const y = (zones.pixels[k] / width) | 0;
+        if (x < box.x0) box.x0 = x;
+        if (x > box.x1) box.x1 = x;
+        if (y < box.y0) box.y0 = y;
+        if (y > box.y1) box.y1 = y;
+      }
+    });
+    return box;
   }
 
   const zoneShare = (z) => (zones.start[z + 1] - zones.start[z]) / (width * height);
@@ -462,10 +522,12 @@ function renderColoriageImageGame(container, god) {
       return;
     }
     const targets = (wholeMode && groupOf[z]) || [z];
+    const key = `${paint.id}|${glitterOn}|${targets[0]}|${targets.length}`;
+    if (targets.every((t) => fills[t] && fills[t].key === key)) return;
+    const fill = { paint, glitter: glitterOn, key, box: paint.kind === "gradient" ? boxOf(targets) : null };
     targets.forEach((t) => {
-      if (zoneColors[t] === selectedColor) return;
-      stroke.changes.push([t, zoneColors[t]]);
-      setZone(t, selectedColor);
+      stroke.changes.push([t, fills[t]]);
+      setZone(t, fill);
     });
   }
 
@@ -506,6 +568,7 @@ function renderColoriageImageGame(container, god) {
   const endStroke = (ev) => {
     if (!stroke || ev.pointerId !== stroke.pointerId) return;
     if (stroke.changes.length) history.push(stroke.changes);
+    if (stroke.changes.length) updateSparkles();
     stroke = null;
     undoBtn.disabled = !history.length;
     checkComplete();
@@ -517,11 +580,13 @@ function renderColoriageImageGame(container, god) {
     const changes = history.pop();
     if (changes) changes.reverse().forEach(([z, previous]) => setZone(z, previous));
     undoBtn.disabled = !history.length;
+    if (changes) updateSparkles();
   });
 
   wrap.querySelector("#col-clear").addEventListener("click", () => {
     if (!zones) return;
-    for (let z = 0; z < zones.count; z++) if (zoneColors[z]) setZone(z, null);
+    for (let z = 0; z < zones.count; z++) if (fills[z]) setZone(z, null);
+    updateSparkles();
     history = [];
     undoBtn.disabled = true;
     celebrated = false;
@@ -531,7 +596,13 @@ function renderColoriageImageGame(container, god) {
   wrap.querySelector("#col-save").addEventListener("click", () => {
     if (!zones) return;
     flushRender();
-    col_downloadCanvas(canvas, `${god.id}-mini-olympe.png`);
+    const picture = document.createElement("canvas");
+    picture.width = width;
+    picture.height = height;
+    const pictureCtx = picture.getContext("2d");
+    pictureCtx.drawImage(canvas, 0, 0);
+    sparkles.drawStill(pictureCtx);
+    col_downloadCanvas(picture, `${god.id}-mini-olympe.png`);
   });
 
   function checkComplete() {
@@ -539,8 +610,8 @@ function renderColoriageImageGame(container, god) {
     // Seuil volontairement pas trop strict : un enfant ne coloriera pas
     // forcément tous les petits détails, et ce n'est pas grave.
     let colored = 0;
-    zoneColors.forEach((color, z) => {
-      if (color) colored += zoneShare(z);
+    fills.forEach((fill, z) => {
+      if (fill) colored += zoneShare(z);
     });
     if (colored < 0.7) return;
     celebrated = true;
@@ -548,4 +619,84 @@ function renderColoriageImageGame(container, god) {
     confettiBurst();
     doneEl.hidden = false;
   }
+}
+
+// --- étoiles qui scintillent par-dessus les zones pailletées ---------------
+function col_createSparkles(canvas) {
+  const MAX_STARS = 140;
+  const ctx = canvas.getContext("2d");
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let stars = [];
+  let running = false;
+  let last = 0;
+
+  const drawStar = (c, star, glow) => {
+    const r = star.size * glow;
+    if (r < 0.8) return;
+    c.globalAlpha = Math.min(1, glow * 1.3);
+    c.fillStyle = "#ffffff";
+    c.shadowColor = "rgba(255, 214, 90, 0.95)";
+    c.shadowBlur = 7;
+    c.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const a = (Math.PI / 4) * k;
+      const q = k % 2 ? r * 0.2 : r;
+      c.lineTo(star.x + Math.cos(a) * q, star.y + Math.sin(a) * q);
+    }
+    c.fill();
+  };
+  const drawAll = (c, glowOf) => {
+    c.save();
+    stars.forEach((star) => drawStar(c, star, glowOf(star)));
+    c.restore();
+  };
+  const tick = (now) => {
+    if (!canvas.isConnected || !stars.length) {
+      running = false;
+      return;
+    }
+    requestAnimationFrame(tick);
+    if (now - last < 45) return;
+    last = now;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawAll(ctx, (star) => Math.max(0, Math.sin(now / star.period + star.phase)) ** 3);
+  };
+
+  return {
+    resize(width, height) {
+      canvas.width = width;
+      canvas.height = height;
+    },
+    update(zones, width, fills) {
+      // tirage pseudo-aléatoire : les mêmes étoiles pour le même dessin
+      let seed = 7;
+      const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const spots = [];
+      fills.forEach((fill, z) => {
+        if (!fill || !fill.glitter) return;
+        const from = zones.start[z];
+        const area = zones.start[z + 1] - from;
+        const wanted = area / 1500;
+        const n = Math.floor(wanted) + (random() < wanted % 1 ? 1 : 0);
+        for (let k = 0; k < n; k++) spots.push(zones.pixels[from + Math.floor(random() * area)]);
+      });
+      const keep = Math.min(1, MAX_STARS / spots.length);
+      stars = spots.filter(() => random() <= keep).map((i) => ({
+        x: i % width,
+        y: (i / width) | 0,
+        size: 7 + random() * 11,
+        phase: random() * Math.PI * 2,
+        period: 380 + random() * 520,
+      }));
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (still) drawAll(ctx, (star) => 0.4 + (star.phase % 0.6));
+      else if (stars.length && !running) {
+        running = true;
+        requestAnimationFrame(tick);
+      }
+    },
+    drawStill(c) {
+      drawAll(c, (star) => 0.4 + (star.phase % 0.6));
+    },
+  };
 }
