@@ -1163,7 +1163,7 @@ main.screen { padding: 4px 16px 24px; }
 }
 /* le portrait est cadré sur le visage : l'attribut du dieu reste hors champ */
 .attr-face { position: relative; display: block; aspect-ratio: 1; overflow: hidden; background: #dbe4ff; }
-.attr-face img { position: absolute; display: block; height: auto; max-width: none; }
+.attr-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .attr-god-name { display: block; padding: 3px 2px 4px; font-size: 0.82rem; font-weight: 700; text-align: center; white-space: nowrap; }
 .attr-god-card.matched { background: #d3f9d8; cursor: default; }
 .attr-god-card.matched .attr-face img { opacity: 0.65; }

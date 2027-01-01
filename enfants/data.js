@@ -521,7 +521,7 @@ const ATTRIBUTE_IMAGES = {
 };
 
 // Portraits de la galerie et des fiches (assets/galerie/), prioritaires sur
-// PORTRAIT_IMAGES. Le mémo et les attributs gardent PORTRAIT_IMAGES, et le mémo
+// PORTRAIT_IMAGES. Le mémo garde PORTRAIT_IMAGES, et le mémo
 // se sert d'ici pour les dieux qui n'ont pas d'autre portrait.
 const GALLERY_IMAGES = {
   zeus: "assets/galerie/zeus.jpg",

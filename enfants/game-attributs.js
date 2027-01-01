@@ -14,27 +14,16 @@ const ATTR_LEVELS = [
 ];
 const ATTR_LEVEL_KEY = "miniolympe_attributs_niveau";
 
-// Cadrage carré du visage dans le portrait (3:4), sans l'attribut :
-// [centre x, centre y, côté], x et côté en % de la largeur, y en % de la hauteur.
-const ATTR_FACES = {
-  zeus: [60, 18.5, 48], hera: [59, 19, 50], poseidon: [62, 19, 48], demeter: [48, 22.5, 41],
-  athena: [50, 20, 43], apollon: [60, 16.5, 43], artemis: [49, 24, 43], ares: [52, 21.5, 50],
-  aphrodite: [54, 22, 43], hephaistos: [43, 32.5, 54], hestia: [57, 21.5, 50], hermes: [60, 19, 50],
-  dionysos: [43, 21, 37], hades: [67, 50, 50], persephone: [61, 43, 54], heracles: [53, 35, 53],
-  circe: [52, 24, 47], hygie: [53, 25, 42], hecate: [49, 34, 64], iris: [57, 25, 48],
-};
-
-function attr_faceStyle(id) {
-  const [x, y, size] = ATTR_FACES[id];
-  const zoom = 100 / size;
-  const tall = 400 / 3; // hauteur du portrait, en % de sa largeur
-  const left = Math.min(100 - size, Math.max(0, x - size / 2));
-  const top = Math.max(0, (y / 100) * tall - size / 2);
-  return `width:${zoom * 100}%;left:${-left * zoom}%;top:${-top * zoom}%`;
-}
+// Visages en gros plan (carrés), découpés dans les portraits de la galerie sans
+// montrer l'attribut. Pour ajouter un dieu : son visage dans assets/visages/, son
+// attribut dans ATTRIBUTE_IMAGES (data.js), et son nom ici.
+const ATTR_FACES = [
+  "aphrodite", "apollon", "ares", "artemis", "athena", "circe", "demeter", "dionysos", "hades", "hecate",
+  "hephaistos", "hera", "heracles", "hermes", "hestia", "hygie", "iris", "persephone", "poseidon", "zeus",
+];
 
 function renderAttributsGame(container) {
-  const pool = Object.keys(PORTRAIT_IMAGES).filter((id) => ATTRIBUTE_IMAGES[id] && ATTR_FACES[id]);
+  const pool = ATTR_FACES.filter((id) => ATTRIBUTE_IMAGES[id]);
   let level = ATTR_LEVELS[1];
   try {
     level = ATTR_LEVELS.find((lv) => lv.key === localStorage.getItem(ATTR_LEVEL_KEY)) || level;
@@ -148,7 +137,7 @@ function renderAttributsGame(container) {
       card.className = "attr-god-card";
       card.dataset.godId = id;
       card.innerHTML = `
-        <span class="attr-face"><img src="${PORTRAIT_IMAGES[id]}" alt="${level.names ? "" : `Dieu mystère ${k + 1}`}" style="${attr_faceStyle(id)}"></span>
+        <span class="attr-face"><img src="assets/visages/${id}.jpg" alt="${level.names ? "" : `Dieu mystère ${k + 1}`}"></span>
         <span class="attr-god-name">${level.names ? god.name : "?"}</span>`;
       card.addEventListener("click", () => onGodClick(id, card));
       godsEl.appendChild(card);
