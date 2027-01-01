@@ -40,6 +40,12 @@ const COLORING_SEAMS = {
     [598, 592, 538, 584], // colline / manche du marteau
     [276, 276, 280, 290], // bretelle / poitrine
   ],
+  hera: [
+    [350, 105, 345, 111], // diadème / cheveux
+    [687, 926, 708, 926], // paon : corps / deuxième patte
+  ],
+  hestia: [[449, 162, 455, 161]], // mèche devant l'oreille / joue
+  artemis: [[377, 197, 385, 199]], // mèche / joue
   hecate: [
     [132, 167, 135, 174], // contour de la grande flamme
     [64, 309, 68, 319],
