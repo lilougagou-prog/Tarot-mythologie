@@ -56,8 +56,6 @@ const COL_PAPER_WHITE = 245;
 const COL_DRAG_MAX_SHARE = 0.012;
 
 // groupes qui restent plats quand le relief est actif (arrière-plans)
-// force du relief sur la peau : plus douce, pour ne pas marquer les visages
-const COL_SKIN_RELIEF = 0.35;
 const COL_FLAT_GROUPS = ["ciel", "fond", "cadre", "mer", "disque"];
 
 // Enregistre/partage un <canvas> en PNG. Sur téléphone (partage de fichiers
@@ -263,6 +261,8 @@ function renderColoriageCanvasGame(container, god) {
   let fills = []; // remplissage de chaque zone { paint, box, glitter, key }, ou null
   let groupOf; // zone -> zones à colorier avec elle (groupes.js)
   let reliefOf; // force du relief de chaque zone (0 pour les arrière-plans)
+  let isSkin; // zones de peau, à maquiller (visages.js)
+  let makeup;
   let dirty; // zones à redessiner au prochain affichage
   let history = []; // un élément par geste : [[zone, remplissage précédent], ...]
   let stroke = null; // geste en cours
@@ -334,6 +334,8 @@ function renderColoriageCanvasGame(container, god) {
     colors = new Uint8ClampedArray(size * 3).fill(255);
     dirty = new Uint8Array(zones.count).fill(1);
     reliefOf = new Float32Array(zones.count).fill(1);
+    isSkin = new Uint8Array(zones.count);
+    makeup = buildMakeup(COLORING_FACES[god.id], scale, width, height);
     edges = findEdges();
     groupOf = regionMap ? buildRegionGroups(regionMap) : buildGroups(scale);
     sparkles.resize(width, height);
@@ -356,7 +358,11 @@ function renderColoriageCanvasGame(container, god) {
       list.forEach((z) => {
         result[z] = list;
         if (COL_FLAT_GROUPS.includes(name)) reliefOf[z] = 0;
-        else if (name === "peau") reliefOf[z] = COL_SKIN_RELIEF;
+        else if (name === "peau") {
+          // peau sans ombre : juste les joues et les lèvres rosées
+          reliefOf[z] = 0;
+          isSkin[z] = 1;
+        }
       });
     });
     return result;
@@ -420,7 +426,19 @@ function renderColoriageCanvasGame(container, god) {
   }
 
   // couleur finale d'un pixel : peinture × relief × encre
-  function shadePixel(i, r, g, b, strength) {
+  function shadePixel(i, r, g, b, strength, rosy) {
+    if (rosy && makeup[i]) {
+      // on rosit la couleur de peau choisie, sans la remplacer
+      const m = makeup[i];
+      if (m > 0) {
+        g *= 1 - 0.13 * m;
+        b *= 1 - 0.1 * m;
+      } else {
+        r *= 1 + 0.05 * m;
+        g *= 1 + 0.27 * m;
+        b *= 1 + 0.22 * m;
+      }
+    }
     const v = relief[i] * strength;
     const o = i * 4;
     const f = ink[i];
@@ -443,6 +461,8 @@ function renderColoriageCanvasGame(container, god) {
 
   const strengthOf = (z) => (reliefOn && fills[z] ? reliefOf[z] : 0);
 
+  const isRosy = (z) => reliefOn && isSkin[z] === 1 && fills[z] !== null && fills[z].paint.kind === "flat";
+
   // un seul affichage par image, même si le doigt traverse plusieurs zones
   function queueRender() {
     if (renderQueued) return;
@@ -457,9 +477,10 @@ function renderColoriageCanvasGame(container, god) {
     for (let z = 0; z < zones.count; z++) {
       if (!dirty[z]) continue;
       const strength = strengthOf(z);
+      const rosy = isRosy(z);
       for (let k = start[z]; k < start[z + 1]; k++) {
         const i = pixels[k];
-        shadePixel(i, colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2], strength);
+        shadePixel(i, colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2], strength, rosy);
       }
     }
     // frontières : mélange des couleurs voisines
@@ -476,7 +497,7 @@ function renderColoriageCanvasGame(container, god) {
           b += colors[n * 3 + 2];
         }
       }
-      shadePixel(i, r / 9, g / 9, b / 9, strengthOf(zoneOf[i]));
+      shadePixel(i, r / 9, g / 9, b / 9, strengthOf(zoneOf[i]), isRosy(zoneOf[i]));
     }
     dirty.fill(0);
     ctx.putImageData(frame, 0, 0);
