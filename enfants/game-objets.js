@@ -49,6 +49,32 @@ const HIDDEN_SCENES = [
       { id: "serpent", label: "Serpent d'Asclépios", emoji: "🐍", x: 81, y: 64 },
     ],
   },
+  {
+    id: "magiciennes",
+    title: "Les trois magiciennes",
+    image: "assets/objets/magiciennes.jpg",
+    ratio: 1144 / 1375,
+    items: [
+      { id: "torche", label: "Torche d'Hécate", emoji: "🔥", x: 36, y: 8.3, r: 6 },
+      { id: "cles", label: "Clés d'Hécate", emoji: "🗝️", x: 53.8, y: 32, r: 5 },
+      { id: "toison", label: "Toison d'or", emoji: "✨", x: 71, y: 76, r: 8 },
+      { id: "navire", label: "Navire des Argonautes", emoji: "⛵", x: 23, y: 20.3, r: 5.5 },
+      { id: "cochon", label: "Cochon de Circé", emoji: "🐷", x: 10, y: 50.5, r: 7.5 },
+      { id: "pelote", label: "Pelote de fil rouge", emoji: "🧶", x: 82.5, y: 62.3, r: 6 },
+      { id: "chouette", label: "Chouette d'Athéna", emoji: "🦉", x: 83, y: 11.8, r: 6 },
+      { id: "corbeau", label: "Corbeau", emoji: "🐦‍⬛", x: 17.8, y: 10, r: 5 },
+      { id: "sablier", label: "Sablier", emoji: "⏳", x: 93.7, y: 50.3, r: 6 },
+      { id: "fiole", label: "Fiole à la lune", emoji: "🧪", x: 14.1, y: 58.8, r: 4.8 },
+      { id: "lyre", label: "Lyre d'Apollon", emoji: "🎵", x: 88.3, y: 76, r: 5.5 },
+      { id: "lampe", label: "Lampe à huile", emoji: "🪔", x: 56, y: 90.2, r: 5.5 },
+      { id: "serpent", label: "Serpent", emoji: "🐍", x: 69.7, y: 92.8, r: 6.5 },
+      { id: "coquillage", label: "Coquillage", emoji: "🐚", x: 90.3, y: 89, r: 5.5 },
+      { id: "cristaux", label: "Cristaux violets", emoji: "🔮", x: 8.3, y: 88.8, r: 6.2 },
+      { id: "bague", label: "Bague au rubis", emoji: "💍", x: 57.3, y: 66.4, r: 3.8 },
+      { id: "piece", label: "Pièce antique", emoji: "🪙", x: 51.1, y: 69.6, r: 3.9 },
+      { id: "mures", label: "Mûres", emoji: "🫐", x: 66.2, y: 85.2, r: 3.6 },
+    ],
+  },
 ];
 
 const HUNT_HIT_RADIUS = 5.5; // % de la largeur de l'image, sauf override par objet (r)
@@ -140,6 +166,7 @@ function renderObjetsGame(container) {
     doneEl.hidden = true;
 
     sceneWrapEl.style.aspectRatio = scene.ratio;
+    sceneWrapEl.style.setProperty("--ratio", scene.ratio);
     imgEl.src = scene.image;
     imgEl.alt = scene.title;
 
@@ -195,6 +222,10 @@ function renderObjetsGame(container) {
     checklistEl.querySelectorAll(".hunt-check-row").forEach((row) => {
       row.classList.toggle("selected", row.dataset.id === selectedId);
     });
+    // liste plus longue que l'écran (téléphone) : on remonte sur l'image
+    if (selectedId && sceneWrapEl.getBoundingClientRect().top < 0) {
+      sceneWrapEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   function onTargetClick(item, targetEl) {
@@ -259,7 +290,7 @@ function drawHuntThumb(canvas, img, item) {
   const size = canvas.width;
   const rPct = (item.r || HUNT_HIT_RADIUS) * HUNT_THUMB_ZOOM;
   const cropW = (rPct / 100) * img.naturalWidth * 2;
-  const cropH = (rPct / 100) * img.naturalHeight * 2;
+  const cropH = cropW; // carré, comme la zone à toucher
   const cx = (item.x / 100) * img.naturalWidth;
   const cy = (item.y / 100) * img.naturalHeight;
   ctx.clearRect(0, 0, size, size);
