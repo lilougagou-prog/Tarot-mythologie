@@ -452,6 +452,17 @@ main.screen { padding: 4px 16px 24px; }
 .color-palette[data-family="pattern"] .color-swatch { max-width: none; height: 78px; border-radius: 18px; }
 .color-swatch.selected { outline: 3px solid var(--ink); transform: scale(1.08); }
 .color-palette[data-family="stamp"] .color-swatch { font-size: 1.3rem; line-height: 1; background-color: #fff; }
+/* maquillage : trois familles de trois teintes */
+.paint-tabs .paint-tab-icon { flex: 0 0 44px; font-size: 1.15rem; }
+.color-palette[data-family="makeup"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.makeup-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; width: 100%; justify-items: center; }
+.makeup-label { grid-column: 1 / -1; font-size: 0.85rem; font-weight: 700; }
+.makeup-group .color-swatch { height: 44px; }
+.makeup-help { display: none; margin: 0; min-height: 42px; align-items: center; justify-content: center; font-size: 0.82rem; color: #5b6172; text-align: center; }
+.paint-dock[data-family="makeup"] .makeup-help { display: flex; }
+.paint-dock[data-family="makeup"] .paint-options { display: none; }
+.coloring-sheet.gliding { transition: transform 0.4s ease; }
+@media (prefers-reduced-motion: reduce) { .coloring-sheet.gliding { transition: none; } }
 .paint-dock:not([data-family="stamp"]) .stamp-sizes,
 .paint-dock[data-family="stamp"] .coloring-switch:not(.stamp-sizes),
 .paint-dock[data-family="stamp"] .paint-effect { display: none; }
@@ -497,6 +508,9 @@ main.screen { padding: 4px 16px 24px; }
   .color-palette .color-swatch { flex: 0 0 40px; height: 38px; }
   .color-palette[data-family="gradient"] .color-swatch { flex-basis: 52px; }
   .color-palette[data-family="pattern"] .color-swatch { flex: 1; height: 44px; border-radius: 14px; }
+  .color-palette[data-family="makeup"] { height: 64px; gap: 12px; overflow: visible; }
+  .makeup-group .color-swatch { height: 36px; }
+  .makeup-help { min-height: 28px; }
 }
 
 /* ---------- ma galerie ------------------------------------------------------- */
@@ -1079,6 +1093,8 @@ main.screen { padding: 4px 16px 24px; }
   .color-palette[data-family="pattern"] { grid-template-columns: minmax(0, 1fr); }
   .color-palette[data-family="pattern"] .color-swatch { height: 84px; }
   .paint-tabs button { padding: 0 2px; font-size: 0.8rem; }
+  .color-palette[data-family="makeup"] { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .paint-tabs .paint-tab-icon { flex-basis: 36px; }
   .paint-options { flex-wrap: wrap; }
   .paint-options .coloring-switch { flex: 1 0 100%; }
   .paint-effect { flex: 1; }

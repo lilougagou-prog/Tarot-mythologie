@@ -70,3 +70,71 @@ function buildMakeup(face, scale, width, height) {
   }
   return map;
 }
+
+// --- maquillage au choix (déesses seulement) ---------------------------------
+// color + alpha : teinte posée sur la peau. Sans color : le rosé discret
+// d'origine, qui suit la carnation (voir shadePixel dans game-coloriage.js).
+const MAKEUP_GODS = ["aphrodite", "artemis", "athena", "circe", "demeter", "hecate", "hera", "hestia", "hygie", "iris"];
+const MAKEUP_CHOICES = {
+  yeux: {
+    label: "Yeux",
+    options: [
+      { id: "bleu", name: "Bleu", color: "#2f86e0", alpha: 0.75 },
+      { id: "noir", name: "Noir", color: "#23202b", alpha: 0.72 },
+      { id: "rose", name: "Rose", color: "#ee4f9b", alpha: 0.7 },
+    ],
+  },
+  levres: {
+    label: "Lèvres",
+    options: [
+      { id: "naturel", name: "Naturel", swatch: "#f2a59c" },
+      { id: "fonce", name: "Bois de rose", color: "#9c3f55", alpha: 0.82 },
+      { id: "rouge", name: "Rouge", color: "#cf1020", alpha: 0.88 },
+    ],
+  },
+  joues: {
+    label: "Joues",
+    options: [
+      { id: "tendre", name: "Rose tendre", swatch: "#ffbdb5" },
+      { id: "vif", name: "Rose vif", color: "#f0417f", alpha: 0.5 },
+      { id: "peche", name: "Pêche", color: "#ff7a35", alpha: 0.5 },
+    ],
+  },
+};
+
+// Fard à paupières : une valeur par pixel, de 1 au ras des cils à 0 vers le
+// sourcil. Déduit du contour des yeux (COLORING_CUTS dans groupes.js).
+function buildEyeshadow(eyes, scale, width, height) {
+  const map = new Float32Array(width * height);
+  eyes.forEach((polygon) => {
+    const p = polygon.map((v) => v * scale);
+    const xs = p.filter((_, i) => i % 2 === 0);
+    const x0 = Math.min(...xs);
+    const x1 = Math.max(...xs);
+    const w = x1 - x0;
+    // bord supérieur de l'œil à l'abscisse x
+    const topAt = (x) => {
+      // en retrait des coins : leurs bords verticaux feraient couler le fard
+      const cx = Math.min(x1 - w * 0.12, Math.max(x0 + w * 0.12, x));
+      let top = Infinity;
+      for (let a = 0; a < p.length; a += 2) {
+        const b = (a + 2) % p.length;
+        const [ax, ay, bx, by] = [p[a], p[a + 1], p[b], p[b + 1]];
+        if (ax <= cx !== bx <= cx) top = Math.min(top, ay + ((cx - ax) / (bx - ax)) * (by - ay));
+      }
+      return top;
+    };
+    const lid = w * 0.42; // hauteur du fard
+    const wing = w * 0.16; // il dépasse un peu de chaque côté
+    for (let x = Math.max(0, Math.floor(x0 - wing)); x <= Math.min(width - 1, x1 + wing); x++) {
+      const top = topAt(x);
+      if (top === Infinity) continue;
+      const side = Math.min(1, (x - (x0 - wing)) / (w * 0.3), (x1 + wing - x) / (w * 0.3));
+      for (let y = Math.max(0, Math.floor(top - lid)); y <= Math.min(height - 1, top + 2); y++) {
+        const t = Math.max(0, (top - y) / (lid * Math.sqrt(Math.max(0.05, side))));
+        if (t < 1) map[y * width + x] = Math.max(map[y * width + x], side * (1 - t * t));
+      }
+    }
+  });
+  return map;
+}

@@ -233,8 +233,10 @@ function col_buildShell(container, god) {
           <button type="button" data-tab="pattern" aria-pressed="false">Motifs</button>
           <button type="button" data-tab="gradient" aria-pressed="false">Dégradés</button>
           <button type="button" data-tab="stamp" aria-pressed="false">Tampons</button>
+          ${MAKEUP_GODS.includes(god.id) ? '<button type="button" class="paint-tab-icon" data-tab="makeup" aria-pressed="false" aria-label="Maquillage">💄</button>' : ""}
         </div>
         <div class="color-palette" role="group" aria-label="Peintures"></div>
+        <p class="makeup-help">Retouche une couleur pour l'enlever</p>
         <div class="paint-options">
           <div class="coloring-switch stamp-sizes" role="group" aria-label="Taille du tampon">
             <button type="button" data-size="petit" aria-pressed="false">Petit</button>
@@ -256,7 +258,7 @@ function col_buildShell(container, god) {
   return { wrap, undoBtn: actions.querySelector("#col-undo"), saveBtn: actions.querySelector("#col-save"), archiveBtn: actions.querySelector("#col-archive") };
 }
 
-// Affiche les familles de peintures et les tampons ; onSelect reçoit la peinture choisie.
+// Affiche les familles de peintures, les tampons et le maquillage ; onSelect reçoit la peinture choisie.
 function col_buildPalette(wrap, god, onSelect) {
   const paletteEl = wrap.querySelector(".color-palette");
   const tabs = wrap.querySelectorAll(".paint-tabs button");
@@ -277,6 +279,10 @@ function col_buildPalette(wrap, god, onSelect) {
     paletteEl.dataset.family = family;
     wrap.querySelector(".paint-dock").dataset.family = family;
     paletteEl.innerHTML = "";
+    if (family === "makeup") {
+      onSelect({ id: "maquillage", kind: "makeup", panel: paletteEl });
+      return;
+    }
     families[family].forEach((paint) => {
       const sw = document.createElement("button");
       sw.type = "button";
@@ -310,16 +316,27 @@ function renderColoriageCanvasGame(container, god) {
   let groupOf; // zone -> zones à colorier avec elle (groupes.js)
   let materialOf; // matière de chaque zone (MATERIALS dans peintures.js)
   let isSkin; // zones de peau, à maquiller (visages.js)
-  let makeup;
+  let makeup; // > 0 joues, < 0 lèvres (visages.js)
+  let eyeshadow; // paupières (visages.js)
   let dirty; // zones à redessiner au prochain affichage
   let stamps = []; // tampons posés ; le tableau est remplacé, jamais modifié
   let stampSize = "moyen";
-  let history = []; // un élément par geste : { zones: [[zone, remplissage précédent], ...], stamps: tampons d'avant }
+  // maquillage choisi : { yeux, levres, joues } -> id d'option, ou null si enlevé.
+  // Une clé absente = jamais touchée : rosé discret, visible avec la peau et le relief.
+  let makeupChoice = {};
+  let history = []; // un élément par geste : { zones: [[zone, remplissage précédent], ...], stamps, makeup : l'état d'avant }
   let stroke = null; // geste en cours
   let renderQueued = false;
 
   const { wrap, undoBtn, saveBtn, archiveBtn } = col_buildShell(container, god);
-  col_buildPalette(wrap, god, (chosen) => (paint = chosen));
+  const onTool = (chosen) => {
+    const before = paint.kind;
+    paint = chosen;
+    if (chosen.kind === "makeup") {
+      showMakeupPanel(chosen.panel);
+      if (before !== "makeup") lookAtFace();
+    } else if (before === "makeup") setView(1, 0, 0);
+  };
 
   const canvas = wrap.querySelector("#col-canvas");
   const loadingEl = wrap.querySelector("#col-loading");
@@ -404,6 +421,7 @@ function renderColoriageCanvasGame(container, god) {
     materialOf = new Array(zones.count).fill(MATERIALS.objet);
     isSkin = new Uint8Array(zones.count);
     makeup = buildMakeup(COLORING_FACES[god.id], scale, width, height);
+    eyeshadow = buildEyeshadow(MAKEUP_GODS.includes(god.id) ? (COLORING_CUTS[god.id] || {}).yeux || [] : [], scale, width, height);
     edges = findEdges();
     groupOf = regionMap ? buildRegionGroups(regionMap) : buildGroups(scale, cutNames);
     sparkles.resize(width, height);
@@ -509,14 +527,20 @@ function renderColoriageCanvasGame(container, god) {
   }
 
   // couleur finale d'un pixel : peinture × relief × encre
-  function shadePixel(i, r, g, b, material, rosy) {
-    if (rosy && makeup[i]) {
-      // on rosit la couleur de peau choisie, sans la remplacer
+  function shadePixel(i, r, g, b, material, look) {
+    if (look && (makeup[i] || eyeshadow[i])) {
       const m = makeup[i];
-      if (m > 0) {
+      const tint = m > 0 ? look.joues : m < 0 ? look.levres : look.yeux;
+      if (tint && tint.rgb) {
+        const a = tint.alpha * (m ? Math.abs(m) : eyeshadow[i]);
+        r += (tint.rgb[0] - r) * a;
+        g += (tint.rgb[1] - g) * a;
+        b += (tint.rgb[2] - b) * a;
+      } else if (tint && m > 0) {
+        // on rosit la couleur de peau choisie, sans la remplacer
         g *= 1 - 0.13 * m;
         b *= 1 - 0.1 * m;
-      } else {
+      } else if (tint) {
         r *= 1 + 0.05 * m;
         g *= 1 + 0.27 * m;
         b *= 1 + 0.22 * m;
@@ -549,7 +573,18 @@ function renderColoriageCanvasGame(container, god) {
 
   const shadingOf = (z) => (reliefOn && fills[z] ? materialOf[z] : null);
 
-  const isRosy = (z) => reliefOn && isSkin[z] === 1 && fills[z] !== null && fills[z].paint.kind === "flat";
+  // maquillage à appliquer sur cette zone de peau, ou null
+  function lookOf(z) {
+    if (isSkin[z] !== 1) return null;
+    const natural = reliefOn && fills[z] !== null && fills[z].paint.kind === "flat";
+    const pick = (kind) => {
+      if (!(kind in makeupChoice)) return natural && kind !== "yeux" ? MAKEUP_CHOICES[kind].options[0] : null;
+      const option = MAKEUP_CHOICES[kind].options.find((o) => o.id === makeupChoice[kind]);
+      if (option && option.color && !option.rgb) option.rgb = pe_hex(option.color);
+      return option || null;
+    };
+    return { yeux: pick("yeux"), levres: pick("levres"), joues: pick("joues") };
+  }
 
   // un seul affichage par image, même si le doigt traverse plusieurs zones
   function queueRender() {
@@ -562,13 +597,15 @@ function renderColoriageCanvasGame(container, god) {
     if (!renderQueued) return;
     renderQueued = false;
     const { zoneOf, start, pixels } = zones;
+    const looks = Array.from({ length: zones.count }, (_, z) => (dirty[z] ? null : lookOf(z)));
     for (let z = 0; z < zones.count; z++) {
       if (!dirty[z]) continue;
       const material = shadingOf(z);
-      const rosy = isRosy(z);
+      const look = lookOf(z);
+      looks[z] = look;
       for (let k = start[z]; k < start[z + 1]; k++) {
         const i = pixels[k];
-        shadePixel(i, colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2], material, rosy);
+        shadePixel(i, colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2], material, look);
       }
     }
     // frontières : mélange des couleurs voisines
@@ -589,7 +626,7 @@ function renderColoriageCanvasGame(container, god) {
           b += colors[n * 3 + 2];
         }
       }
-      shadePixel(i, r / 9, g / 9, b / 9, shadingOf(zoneOf[i]), isRosy(zoneOf[i]));
+      shadePixel(i, r / 9, g / 9, b / 9, shadingOf(zoneOf[i]), looks[zoneOf[i]]);
     }
     dirty.fill(0);
     ctx.putImageData(frame, 0, 0);
@@ -621,10 +658,11 @@ function renderColoriageCanvasGame(container, god) {
       height,
       fills: [...groups].map(([fill, marks]) => ({ paint: fill.paint.id, glitter: fill.glitter, box: fill.box, marks })),
       stamps,
+      makeup: makeupChoice,
     };
   }
 
-  const isBlank = () => !stamps.length && !fills.some(Boolean);
+  const isBlank = () => !stamps.length && !fills.some(Boolean) && !Object.values(makeupChoice).some(Boolean);
 
   // le dessin complet sur un seul canvas, à la largeur demandée
   function makePicture(targetWidth, withSparkles) {
@@ -643,6 +681,60 @@ function renderColoriageCanvasGame(container, god) {
 
   function storeDrawing() {
     saveDrawing(god.id, isBlank() ? null : { ...describeDrawing(), thumb: makePicture(300, false).toDataURL("image/jpeg", 0.8) });
+  }
+
+  // --- maquillage ------------------------------------------------------------
+  let makeupPanel = null;
+
+  function setMakeup(next) {
+    makeupChoice = next;
+    isSkin.forEach((skin, z) => skin && (dirty[z] = 1));
+    queueRender();
+    updateMakeupPanel();
+  }
+
+  function updateMakeupPanel() {
+    if (!makeupPanel) return;
+    makeupPanel.querySelectorAll("[data-makeup]").forEach((btn) => {
+      const on = makeupChoice[btn.dataset.makeup] === btn.dataset.option;
+      btn.classList.toggle("selected", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  function showMakeupPanel(panel) {
+    makeupPanel = panel;
+    panel.innerHTML = Object.entries(MAKEUP_CHOICES).map(([kind, { label, options }]) => `
+      <div class="makeup-group" role="group" aria-label="${label}">
+        <span class="makeup-label">${label}</span>
+        ${options.map((o) => `<button type="button" class="color-swatch" data-makeup="${kind}" data-option="${o.id}" aria-label="${label} : ${o.name}" style="background:${o.swatch || o.color}"></button>`).join("")}
+      </div>`).join("");
+    panel.querySelectorAll("[data-makeup]").forEach((btn) => btn.addEventListener("click", () => {
+      if (!zones) return;
+      const { makeup: kind, option } = btn.dataset;
+      history.push({ zones: [], stamps, makeup: makeupChoice });
+      undoBtn.disabled = false;
+      setMakeup({ ...makeupChoice, [kind]: makeupChoice[kind] === option ? null : option });
+      storeDrawing();
+    }));
+    updateMakeupPanel();
+  }
+
+  // agrandit le visage, pour voir ce qu'on maquille
+  function lookAtFace() {
+    const face = COLORING_FACES[god.id];
+    if (!zones || !face) return;
+    const eyes = COLORING_CUTS[god.id].yeux;
+    const points = [...eyes.flat(), ...face.lips];
+    const mid = (axis) => {
+      const list = points.filter((_, i) => i % 2 === axis);
+      return (Math.min(...list) + Math.max(...list)) / 2;
+    };
+    const zoom = 3.4;
+    const toStage = (stageEl.clientWidth / 850) * zoom;
+    sheetEl.classList.add("gliding");
+    setView(zoom, stageEl.clientWidth / 2 - mid(0) * toStage, stageEl.clientHeight / 2 - mid(1) * toStage);
+    setTimeout(() => sheetEl.classList.remove("gliding"), 450);
   }
 
   function setStamps(next) {
@@ -664,6 +756,7 @@ function renderColoriageCanvasGame(container, god) {
       list.forEach((z) => setZone(z, fill));
     });
     setStamps(saved.stamps || []);
+    setMakeup(saved.makeup || {});
     updateSparkles();
     celebrated = coloredShare() >= COL_DONE_SHARE; // pas de nouvelle fête au retour
   }
@@ -844,7 +937,7 @@ function renderColoriageCanvasGame(container, god) {
       const sideways = dx > dy || ev.pointerType === "mouse";
       if (paint.kind === "stamp" && stroke.stamp >= 0) stroke.mode = "move";
       else if (view.scale > 1) stroke.mode = "pan";
-      else if (wholeMode || !sideways || isStampTool()) stroke.mode = "ignored";
+      else if (wholeMode || !sideways || isStampTool() || paint.kind === "makeup") stroke.mode = "ignored";
       else stroke.mode = "paint";
       if (stroke.mode === "ignored") return;
       canvas.setPointerCapture(ev.pointerId);
@@ -889,10 +982,11 @@ function renderColoriageCanvasGame(container, god) {
     if (endPinch() || !stroke || ev.pointerId !== stroke.pointerId) return;
     if (stroke.mode === "tap") {
       if (isStampTool()) useStampTool(stroke.startX, stroke.startY);
+      else if (paint.kind === "makeup") showHint("💄 Choisis une couleur juste en dessous");
       else paintAt(stroke.startX, stroke.startY);
     }
     if (stroke.changes.length || stamps !== stroke.stampsBefore) {
-      history.push({ zones: stroke.changes, stamps: stroke.stampsBefore });
+      history.push({ zones: stroke.changes, stamps: stroke.stampsBefore, makeup: makeupChoice });
       updateSparkles();
       storeDrawing();
     }
@@ -913,6 +1007,7 @@ function renderColoriageCanvasGame(container, god) {
     if (!last) return;
     last.zones.reverse().forEach(([z, previous]) => setZone(z, previous));
     setStamps(last.stamps);
+    if (last.makeup !== makeupChoice) setMakeup(last.makeup);
     updateSparkles();
     storeDrawing();
   });
@@ -922,9 +1017,10 @@ function renderColoriageCanvasGame(container, god) {
     if (isBlank()) return;
     const changes = [];
     fills.forEach((fill, z) => fill && changes.push([z, fill]));
-    history.push({ zones: changes, stamps });
+    history.push({ zones: changes, stamps, makeup: makeupChoice });
     changes.forEach(([z]) => setZone(z, null));
     setStamps([]);
+    setMakeup({});
     updateSparkles();
     storeDrawing();
     undoBtn.disabled = false;
@@ -987,6 +1083,8 @@ function renderColoriageCanvasGame(container, god) {
     sheet.querySelector(".btn").focus({ preventScroll: true });
     if (added) confettiBurst();
   }
+
+  col_buildPalette(wrap, god, onTool);
 
   function coloredShare() {
     let colored = 0;
