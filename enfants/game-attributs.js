@@ -21,7 +21,7 @@ const ATTR_FACES = {
   athena: [50, 20, 43], apollon: [60, 16.5, 43], artemis: [49, 24, 43], ares: [52, 21.5, 50],
   aphrodite: [54, 22, 43], hephaistos: [43, 32.5, 54], hestia: [57, 21.5, 50], hermes: [60, 19, 50],
   dionysos: [43, 21, 37], hades: [67, 50, 50], persephone: [61, 43, 54], heracles: [53, 35, 53],
-  pan: [52, 36, 48], circe: [52, 24, 47], hygie: [53, 25, 42], hecate: [49, 34, 64], iris: [57, 25, 48],
+  circe: [52, 24, 47], hygie: [53, 25, 42], hecate: [49, 34, 64], iris: [57, 25, 48],
 };
 
 function attr_faceStyle(id) {

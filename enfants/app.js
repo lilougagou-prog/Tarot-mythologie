@@ -88,6 +88,10 @@ function router() {
         renderColoriagePicker(screenEl);
       }
       break;
+    case "famille":
+      setHeader("Arbre de famille", true);
+      renderFamille(screenEl, param);
+      break;
     case "mes-dessins":
       setHeader("Ma galerie", true);
       renderOeuvres(screenEl, param);
@@ -122,7 +126,7 @@ homeBtn.addEventListener("click", () => navigate("#/accueil"));
 function renderHome(container) {
   const p = loadProgress();
   const total = GODS.length;
-  const found = p.discovered.length;
+  const found = GODS.filter((g) => p.discovered.includes(g.id)).length;
 
   const hero = document.createElement("section");
   hero.className = "hero";
@@ -180,6 +184,11 @@ function renderHome(container) {
 // ---------------------------------------------------------------------------
 function renderGalerie(container) {
   const p = loadProgress();
+  const tree = document.createElement("a");
+  tree.className = "fam-banner";
+  tree.href = "#/famille";
+  tree.innerHTML = `<span>🌳 L'arbre de famille</span><span class="fam-banner-sub">Qui est le frère, la fille ou la maman de qui ?</span>`;
+  container.appendChild(tree);
   const grid = document.createElement("div");
   grid.className = "god-grid";
   GODS.forEach((g) => {
@@ -244,9 +253,10 @@ function renderFiche(container, id) {
       <div class="fiche-funfact-label">💡 Le sais-tu ?</div>
       <div>${frenchSpaces(god.funFact)}</div>
     </div>
-    ${COLORING_IMAGES[god.id] ? `<div class="fiche-actions">
-      <a class="btn btn-primary" href="#/coloriage/${god.id}">🎨 Colorier ${god.name}</a>
-    </div>` : ""}
+    <div class="fiche-actions">
+      <a class="btn fam-btn" href="#/famille/${god.id}">🌳 ${god.plural ? "Leur" : "Sa"} famille</a>
+      ${COLORING_IMAGES[god.id] ? `<a class="btn btn-primary" href="#/coloriage/${god.id}">🎨 Colorier ${god.name}</a>` : ""}
+    </div>
     <div class="fiche-nav">
       <a href="#/dieu/${prev.id}" class="fiche-nav-btn">‹ ${prev.name}</a>
       <a href="#/galerie" class="fiche-nav-btn fiche-nav-mid">Galerie</a>

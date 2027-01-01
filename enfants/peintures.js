@@ -50,7 +50,6 @@ const GOD_PATTERNS = {
   hades: [["Pierres précieuses", "gemme", "#20222e", "#5ce0e6", "#b9fbff"], ["Clés", "cle", "#3a2d5c", "#e0b84a"], ["Flammes bleues", "flamme", "#14152b", "#3f7bff", "#bfe3ff"]],
   persephone: [["Grenades", "grenade", "#fff0f0", "#c9184a", "#ffb3c1"], ["Fleurs de printemps", "fleur", "#dff7c8", "#f06fa8", "#ffe066"], ["Papillons", "papillon", "#e8defc", "#8a5bd6", "#ffd43b"]],
   heracles: [["Étoiles", "etoile", "#6b3a16", "#ffd97a"], ["Peau de lion", "leopard", "#eab65a", "#a5641f", "#d8943a"], ["Frise grecque", "frise", "#f8ead2", "#a15c2a"]],
-  pan: [["Feuilles", "feuille", "#d8f5a2", "#2f7a32"], ["Notes de musique", "note", "#f4fce3", "#2f9e44"], ["Fleurettes", "fleur", "#3f8f3a", "#ffffff", "#ffd43b"]],
   circe: [["Potions", "potion", "#efe6ff", "#7048e8", "#8ce99a"], ["Lunes et étoiles", "luneEtoile", "#3b1f78", "#ffd76a"], ["Bulles magiques", "bulle", "#1f6b4a", "#a8f0b8"]],
   hygie: [["Serpents", "serpent", "#e2fbf1", "#0c9a72"], ["Gouttes", "goutte", "#d6f3ff", "#2f9fd8"], ["Herbes", "rameau", "#f0fbe4", "#3c8a3f"]],
   hecate: [["Lunes", "lune", "#2c1457", "#ffd43b"], ["Clés", "cle", "#1d1a33", "#d9b23f"], ["Lunes et étoiles", "luneEtoile", "#4a2a8a", "#ffe89a"]],

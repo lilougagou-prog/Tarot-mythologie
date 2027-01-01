@@ -93,7 +93,7 @@ function col_downloadCanvas(canvas, filename) {
 
 // Seuls les dieux qui ont une illustration sont proposés, par ordre alphabétique.
 function coloringGods() {
-  return GODS.filter((g) => COLORING_IMAGES[g.id]).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  return GODS.filter((g) => COLORING_IMAGES[g.id]);
 }
 
 function renderColoriagePicker(container) {

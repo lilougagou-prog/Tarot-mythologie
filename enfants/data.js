@@ -230,20 +230,6 @@ const GODS = [
       "On raconte que bébé Héraclès était déjà si fort qu'il aurait attrapé deux serpents dans son berceau sans avoir peur !",
   },
   {
-    id: "pan",
-    name: "Pan",
-    title: "Le dieu des bergers",
-    domain: "Les forêts et la nature",
-    symbol: "flute",
-    symbolName: "La flûte de Pan",
-    color: "#2f9e44",
-    accent: "#d8f5a2",
-    description:
-      "Pan vit dans les forêts avec les bergers et les animaux. Il joue d'un instrument à plusieurs tubes appelé flûte de Pan.",
-    funFact:
-      "Quand Pan poussait un grand cri surprise dans la forêt, tout le monde s'enfuyait terrorisé... c'est de son nom que vient le mot « panique » !",
-  },
-  {
     id: "circe",
     name: "Circé",
     title: "La magicienne de l'île",
@@ -471,6 +457,13 @@ const GODS = [
   },
 ];
 
+// Ordre alphabétique partout, sans compter l'article (« Les Hespérides » à H).
+const byName = (a, b) => {
+  const key = (item) => item.name.replace(/^(Les|Le|La) /, "");
+  return key(a).localeCompare(key(b), "fr");
+};
+GODS.sort(byName);
+
 function getGod(id) {
   return GODS.find((g) => g.id === id) || null;
 }
@@ -497,7 +490,6 @@ const PORTRAIT_IMAGES = {
   hades: "assets/memo/hades.jpg",
   persephone: "assets/memo/persephone.jpg",
   heracles: "assets/memo/heracles.jpg",
-  pan: "assets/memo/pan.jpg",
   hephaistos: "assets/memo/hephaistos.jpg",
   circe: "assets/memo/circe.jpg",
   hygie: "assets/memo/hygie.jpg",
@@ -521,7 +513,6 @@ const ATTRIBUTE_IMAGES = {
   hades: "assets/memo/hades-attr.jpg",
   persephone: "assets/memo/persephone-attr.jpg",
   heracles: "assets/memo/heracles-attr.jpg",
-  pan: "assets/memo/pan-attr.jpg",
   hephaistos: "assets/memo/hephaistos-attr.jpg",
   circe: "assets/memo/circe-attr.jpg",
   hygie: "assets/memo/hygie-attr.jpg",
@@ -553,6 +544,8 @@ const GALLERY_IMAGES = {
   ilithyie: "assets/galerie/ilithyie.jpg",
   hesperides: "assets/galerie/hesperides.jpg",
   amphitrite: "assets/galerie/amphitrite.jpg",
+  athena: "assets/galerie/athena.jpg",
+  hecate: "assets/galerie/hecate.jpg",
   demeter: "assets/galerie/demeter.jpg",
   hera: "assets/galerie/hera.jpg",
   hestia: "assets/galerie/hestia.jpg",
