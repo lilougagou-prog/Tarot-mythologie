@@ -253,9 +253,10 @@ function paintPixels(paint, box, glitter, pixels, from, to, width, out) {
 // --- relief -----------------------------------------------------------------
 // Chaque forme entre deux traits est gonflée comme un coussin, puis éclairée
 // d'en haut à gauche. Renvoie pour chaque pixel : < 0 ombre, > 0 lumière.
-function buildRelief(luma, width, height) {
+// round = largeur de l'arrondi, blur = douceur du passage ombre / lumière.
+function buildRelief(luma, width, height, round, blur) {
   const size = width * height;
-  const MAX = 30;
+  const MAX = round;
   const d = new Float32Array(size);
   for (let i = 0; i < size; i++) d[i] = luma[i] <= 190 ? 0 : MAX;
   const D = Math.SQRT2;
@@ -273,7 +274,7 @@ function buildRelief(luma, width, height) {
   }
   let a = d;
   let b = new Float32Array(size);
-  const R = 4;
+  const R = blur;
   for (let pass = 0; pass < 2; pass++) {
     for (let y = 0; y < height; y++) {
       let sum = 0;
@@ -301,6 +302,27 @@ function buildRelief(luma, width, height) {
   }
   return out;
 }
+
+// Réglages par matière :
+//   objet  : brillant, avec reflets blancs (vases, bijoux, armes...)
+//   tissu  : mat, grands plis doux
+//   cheveux: mat, mèches un peu plus marquées (aussi pelages et plumes)
+//   fond   : aucun relief
+// dark / light : force des ombres et de la lumière ; soft : relief adouci ;
+// rich : les ombres restent dans la teinte de la couleur au lieu de grisonner.
+const MATERIALS = {
+  objet: { dark: 0.5, light: 0.5, rich: 0, soft: false },
+  tissu: { dark: 0.26, light: 0.16, rich: 1.5, soft: true },
+  cheveux: { dark: 0.3, light: 0.09, rich: 1, soft: false },
+  fond: null,
+};
+const GROUP_MATERIALS = {
+  ciel: "fond", fond: "fond", cadre: "fond", mer: "fond", disque: "fond", peau: "fond",
+  robe: "tissu", toge: "tissu", tunique: "tissu", cape: "tissu", ceinture: "tissu", bandeau: "tissu", galon: "tissu", nuages: "tissu",
+  cheveux: "cheveux", biche: "cheveux", oreilles: "cheveux", cerbere: "cheveux", colombe: "cheveux", chouette1: "cheveux",
+  chouette2: "cheveux", paon: "cheveux", queue: "cheveux", ailes: "cheveux", ailes2: "cheveux", ailes3: "cheveux",
+  plumes: "cheveux", plumes2: "cheveux", plumes3: "cheveux",
+};
 
 // --- pastilles de la palette ------------------------------------------------
 function paintSwatchStyle(el, paint) {

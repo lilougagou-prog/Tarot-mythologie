@@ -58,9 +58,6 @@ const COL_DRAG_MAX_SHARE = 0.012;
 // part du dessin à colorier pour que ce soit « fini »
 const COL_DONE_SHARE = 0.7;
 
-// groupes qui restent plats quand le relief est actif (arrière-plans)
-const COL_FLAT_GROUPS = ["ciel", "fond", "cadre", "mer", "disque"];
-
 // Enregistre/partage un <canvas> en PNG. Sur téléphone (partage de fichiers
 // pris en charge), ouvre la feuille de partage native — l'enfant peut choisir
 // « Enregistrer l'image »/« Photos ». Sinon, retombe sur un téléchargement
@@ -266,11 +263,11 @@ function renderColoriageCanvasGame(container, god) {
   let reliefOn = true;
   let wholeMode = true; // « Grandes zones » (true) ou « Détails » (false)
   let celebrated = false;
-  let ctx, width, height, zones, ink, relief, frame, edges;
+  let ctx, width, height, zones, ink, relief, softRelief, frame, edges;
   let colors; // couleur RVB de chaque pixel, avant relief et encre
   let fills = []; // remplissage de chaque zone { paint, box, glitter, key }, ou null
   let groupOf; // zone -> zones à colorier avec elle (groupes.js)
-  let reliefOf; // force du relief de chaque zone (0 pour les arrière-plans)
+  let materialOf; // matière de chaque zone (MATERIALS dans peintures.js)
   let isSkin; // zones de peau, à maquiller (visages.js)
   let makeup;
   let dirty; // zones à redessiner au prochain affichage
@@ -335,14 +332,15 @@ function renderColoriageCanvasGame(container, god) {
       luma[i] = frame.data[o] * 0.299 + frame.data[o + 1] * 0.587 + frame.data[o + 2] * 0.114;
       ink[i] = Math.min(1, luma[i] / COL_PAPER_WHITE);
     }
-    relief = buildRelief(luma, width, height);
+    relief = buildRelief(luma, width, height, 30, 4);
+    softRelief = buildRelief(luma, width, height, 46, 9);
     (COLORING_SEAMS[god.id] || []).forEach((seam) => drawSeam(luma, seam.map((v) => v * scale)));
 
     zones = zones_build(luma, width, height);
     fills = new Array(zones.count).fill(null);
     colors = new Uint8ClampedArray(size * 3).fill(255);
     dirty = new Uint8Array(zones.count).fill(1);
-    reliefOf = new Float32Array(zones.count).fill(1);
+    materialOf = new Array(zones.count).fill(MATERIALS.objet);
     isSkin = new Uint8Array(zones.count);
     makeup = buildMakeup(COLORING_FACES[god.id], scale, width, height);
     edges = findEdges();
@@ -369,12 +367,8 @@ function renderColoriageCanvasGame(container, god) {
       const list = [...members].filter((z) => !result[z]);
       list.forEach((z) => {
         result[z] = list;
-        if (COL_FLAT_GROUPS.includes(name)) reliefOf[z] = 0;
-        else if (name === "peau") {
-          // peau sans ombre : juste les joues et les lèvres rosées
-          reliefOf[z] = 0;
-          isSkin[z] = 1;
-        }
+        materialOf[z] = MATERIALS[GROUP_MATERIALS[name] || "objet"];
+        if (name === "peau") isSkin[z] = 1; // pas d'ombre : joues et lèvres rosées
       });
     });
     return result;
@@ -392,7 +386,7 @@ function renderColoriageCanvasGame(container, god) {
       }
       const region = [...votes].sort((a, b) => b[1] - a[1])[0][0];
       if (!region) {
-        reliefOf[z] = 0; // papier autour de l'emblème
+        materialOf[z] = null; // papier autour de l'emblème
         continue;
       }
       if (!byRegion.has(region)) byRegion.set(region, []);
@@ -401,7 +395,7 @@ function renderColoriageCanvasGame(container, god) {
     const result = new Array(zones.count);
     byRegion.forEach((list, region) => list.forEach((z) => {
       result[z] = list;
-      if (region === 1) reliefOf[z] = 0; // le fond
+      if (region === 1) materialOf[z] = null; // le fond
     }));
     return result;
   }
@@ -438,7 +432,7 @@ function renderColoriageCanvasGame(container, god) {
   }
 
   // couleur finale d'un pixel : peinture × relief × encre
-  function shadePixel(i, r, g, b, strength, rosy) {
+  function shadePixel(i, r, g, b, material, rosy) {
     if (rosy && makeup[i]) {
       // on rosit la couleur de peau choisie, sans la remplacer
       const m = makeup[i];
@@ -451,16 +445,21 @@ function renderColoriageCanvasGame(container, god) {
         b *= 1 + 0.22 * m;
       }
     }
-    const v = relief[i] * strength;
     const o = i * 4;
     const f = ink[i];
+    const v = material ? (material.soft ? softRelief[i] : relief[i]) : 0;
     if (v < 0) {
-      const m = (1 + v * 0.5) * f;
-      r *= m;
-      g *= m;
-      b *= m;
+      // rich : l'ombre accentue la teinte (l'écart avec la composante la plus
+      // forte), ce qui donne un ton plus profond de la même couleur, pas un gris
+      const d = -v * material.dark;
+      const k = d * material.rich;
+      const top = Math.max(r, g, b);
+      const m = (1 - d) * f;
+      r = Math.max(0, r - (top - r) * k) * m;
+      g = Math.max(0, g - (top - g) * k) * m;
+      b = Math.max(0, b - (top - b) * k) * m;
     } else {
-      const w = v * 0.5;
+      const w = material ? v * material.light : 0;
       r = (r + (255 - r) * w) * f;
       g = (g + (255 - g) * w) * f;
       b = (b + (255 - b) * w) * f;
@@ -471,7 +470,7 @@ function renderColoriageCanvasGame(container, god) {
     frame.data[o + 3] = 255;
   }
 
-  const strengthOf = (z) => (reliefOn && fills[z] ? reliefOf[z] : 0);
+  const shadingOf = (z) => (reliefOn && fills[z] ? materialOf[z] : null);
 
   const isRosy = (z) => reliefOn && isSkin[z] === 1 && fills[z] !== null && fills[z].paint.kind === "flat";
 
@@ -488,11 +487,11 @@ function renderColoriageCanvasGame(container, god) {
     const { zoneOf, start, pixels } = zones;
     for (let z = 0; z < zones.count; z++) {
       if (!dirty[z]) continue;
-      const strength = strengthOf(z);
+      const material = shadingOf(z);
       const rosy = isRosy(z);
       for (let k = start[z]; k < start[z + 1]; k++) {
         const i = pixels[k];
-        shadePixel(i, colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2], strength, rosy);
+        shadePixel(i, colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2], material, rosy);
       }
     }
     // frontières : mélange des couleurs voisines
@@ -513,7 +512,7 @@ function renderColoriageCanvasGame(container, god) {
           b += colors[n * 3 + 2];
         }
       }
-      shadePixel(i, r / 9, g / 9, b / 9, strengthOf(zoneOf[i]), isRosy(zoneOf[i]));
+      shadePixel(i, r / 9, g / 9, b / 9, shadingOf(zoneOf[i]), isRosy(zoneOf[i]));
     }
     dirty.fill(0);
     ctx.putImageData(frame, 0, 0);
