@@ -357,7 +357,7 @@ function renderColoriageCanvasGame(container, god) {
     const firstCut = zones.count;
     zones = zones_cut(zones, cuts.map((cut) => cut.polygon.map((v) => v * scale)), width, height);
     const cutNames = new Map(cuts.map((cut, k) => [firstCut + k, cut.name]));
-    eyes = new Set([...cutNames.keys()].filter((z) => cutNames.get(z) === "yeux"));
+    eyes = new Set([...cutNames.keys()].filter((z) => cutNames.get(z).startsWith("yeux")));
     fills = new Array(zones.count).fill(null);
     colors = new Uint8ClampedArray(size * 3).fill(255);
     dirty = new Uint8Array(zones.count).fill(1);
@@ -388,8 +388,9 @@ function renderColoriageCanvasGame(container, god) {
       // un point tombé dans une découpe ne compte pas : c'est son nom qui décide
       const list = [...members].filter((z) => !result[z] && !cutNames.has(z));
       cutNames.forEach((cutName, z) => cutName === name && list.push(z));
-      // toucher un œil en « Grandes zones » colorie la peau, pas l'œil
-      if (name === "peau") eyes.forEach((z) => (result[z] = list));
+      // toucher un œil en « Grandes zones » colorie ce qui l'entoure, pas l'œil
+      const eyeName = name === "peau" ? "yeux" : `yeux_${name}`;
+      eyes.forEach((z) => cutNames.get(z) === eyeName && (result[z] = list));
       list.forEach((z) => {
         result[z] = list;
         materialOf[z] = MATERIALS[GROUP_MATERIALS[name] || "objet"];
