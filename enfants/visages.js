@@ -74,6 +74,7 @@ function buildMakeup(face, scale, width, height) {
 // --- maquillage au choix (déesses seulement) ---------------------------------
 // color + alpha : teinte posée sur la peau. Sans color : le rosé discret
 // d'origine, qui suit la carnation (voir shadePixel dans game-coloriage.js).
+// Les joues n'ont pas de choix : elles gardent toujours ce rosé.
 const MAKEUP_GODS = ["aphrodite", "artemis", "athena", "circe", "demeter", "hecate", "hera", "hestia", "hygie", "iris"];
 const MAKEUP_CHOICES = {
   yeux: {
@@ -82,6 +83,7 @@ const MAKEUP_CHOICES = {
       { id: "bleu", name: "Bleu", color: "#2f86e0", alpha: 0.75 },
       { id: "noir", name: "Noir", color: "#23202b", alpha: 0.72 },
       { id: "rose", name: "Rose", color: "#ee4f9b", alpha: 0.7 },
+      { id: "orange", name: "Orange", color: "#ff7a1a", alpha: 0.75 },
     ],
   },
   levres: {
@@ -90,14 +92,7 @@ const MAKEUP_CHOICES = {
       { id: "naturel", name: "Naturel", swatch: "#f2a59c" },
       { id: "fonce", name: "Bois de rose", color: "#9c3f55", alpha: 0.82 },
       { id: "rouge", name: "Rouge", color: "#cf1020", alpha: 0.88 },
-    ],
-  },
-  joues: {
-    label: "Joues",
-    options: [
-      { id: "tendre", name: "Rose tendre", swatch: "#ffbdb5" },
-      { id: "vif", name: "Rose vif", color: "#f0417f", alpha: 0.5 },
-      { id: "peche", name: "Pêche", color: "#ff7a35", alpha: 0.5 },
+      { id: "orange", name: "Orangé", color: "#f0602a", alpha: 0.82 },
     ],
   },
 };

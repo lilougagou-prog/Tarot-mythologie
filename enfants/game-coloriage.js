@@ -321,7 +321,7 @@ function renderColoriageCanvasGame(container, god) {
   let dirty; // zones à redessiner au prochain affichage
   let stamps = []; // tampons posés ; le tableau est remplacé, jamais modifié
   let stampSize = "moyen";
-  // maquillage choisi : { yeux, levres, joues } -> id d'option, ou null si enlevé.
+  // maquillage choisi : { yeux, levres } -> id d'option, ou null si enlevé.
   // Une clé absente = jamais touchée : rosé discret, visible avec la peau et le relief.
   let makeupChoice = {};
   let history = []; // un élément par geste : { zones: [[zone, remplissage précédent], ...], stamps, makeup : l'état d'avant }
@@ -577,13 +577,14 @@ function renderColoriageCanvasGame(container, god) {
   function lookOf(z) {
     if (isSkin[z] !== 1) return null;
     const natural = reliefOn && fills[z] !== null && fills[z].paint.kind === "flat";
+    const blush = natural ? MAKEUP_CHOICES.levres.options[0] : null; // le rosé d'origine
     const pick = (kind) => {
-      if (!(kind in makeupChoice)) return natural && kind !== "yeux" ? MAKEUP_CHOICES[kind].options[0] : null;
+      if (!(kind in makeupChoice)) return kind === "levres" ? blush : null;
       const option = MAKEUP_CHOICES[kind].options.find((o) => o.id === makeupChoice[kind]);
       if (option && option.color && !option.rgb) option.rgb = pe_hex(option.color);
       return option || null;
     };
-    return { yeux: pick("yeux"), levres: pick("levres"), joues: pick("joues") };
+    return { yeux: pick("yeux"), levres: pick("levres"), joues: blush };
   }
 
   // un seul affichage par image, même si le doigt traverse plusieurs zones
@@ -756,7 +757,8 @@ function renderColoriageCanvasGame(container, god) {
       list.forEach((z) => setZone(z, fill));
     });
     setStamps(saved.stamps || []);
-    setMakeup(saved.makeup || {});
+    const { yeux, levres } = saved.makeup || {};
+    setMakeup({ ...(yeux !== undefined && { yeux }), ...(levres !== undefined && { levres }) });
     updateSparkles();
     celebrated = coloredShare() >= COL_DONE_SHARE; // pas de nouvelle fête au retour
   }
