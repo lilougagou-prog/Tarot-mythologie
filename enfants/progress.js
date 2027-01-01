@@ -68,6 +68,28 @@ function resetProgress() {
   saveProgress({ coloriage: [], discovered: [], objets: 0, labyrinthe: 0, memo: 0 });
 }
 
+// --- coloriages en cours ----------------------------------------------------
+// Chaque dessin est gardé sur l'appareil jusqu'à « Tout effacer ».
+// { drawing: ce qu'il faut pour le recolorier, thumb: vignette du menu }
+const DRAWING_KEY = "miniolympe_dessin_v1_";
+
+function loadDrawing(godId) {
+  try {
+    return JSON.parse(localStorage.getItem(DRAWING_KEY + godId));
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveDrawing(godId, data) {
+  try {
+    if (data) localStorage.setItem(DRAWING_KEY + godId, JSON.stringify(data));
+    else localStorage.removeItem(DRAWING_KEY + godId);
+  } catch (e) {
+    /* stockage plein ou indisponible : on continue sans sauvegarder */
+  }
+}
+
 // --- petite pluie de confettis, purement décorative ------------------------
 const CONFETTI_COLORS = ["#ffd43b", "#3b5bdb", "#e64980", "#12b886", "#f59f00", "#9c36b5", "#e03131"];
 

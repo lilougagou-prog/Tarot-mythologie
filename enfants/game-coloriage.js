@@ -55,6 +55,9 @@ const COL_PAPER_WHITE = 245;
 // plus petites que cette part du dessin (le ciel ne se remplit pas par erreur)
 const COL_DRAG_MAX_SHARE = 0.012;
 
+// part du dessin à colorier pour que ce soit « fini »
+const COL_DONE_SHARE = 0.7;
+
 // groupes qui restent plats quand le relief est actif (arrière-plans)
 const COL_FLAT_GROUPS = ["ciel", "fond", "cadre", "mer", "disque"];
 
@@ -96,7 +99,8 @@ function renderColoriagePicker(container) {
   grid.className = "god-grid";
   GODS.forEach((g) => {
     const done = p.coloriage.includes(g.id);
-    const illustration = COLORING_IMAGES[g.id];
+    const saved = loadDrawing(g.id);
+    const illustration = (saved && saved.thumb) || COLORING_IMAGES[g.id];
     const badge = illustration
       ? `<div class="god-card-badge god-card-portrait god-card-lineart"><img src="${illustration}" alt=""></div>`
       : `<div class="god-card-badge">${renderSymbolBadge(g.symbol)}</div>`;
@@ -344,6 +348,7 @@ function renderColoriageCanvasGame(container, god) {
     edges = findEdges();
     groupOf = regionMap ? buildRegionGroups(regionMap) : buildGroups(scale);
     sparkles.resize(width, height);
+    restoreDrawing();
     renderQueued = true;
     flushRender();
     loadingEl.hidden = true;
@@ -493,7 +498,11 @@ function renderColoriageCanvasGame(container, god) {
     // frontières : mélange des couleurs voisines
     for (let k = 0; k < edges.length; k++) {
       const i = edges[k];
-      if (!dirty[zoneOf[i]] && !dirty[zoneOf[i - 1]] && !dirty[zoneOf[i + 1]] && !dirty[zoneOf[i - width]] && !dirty[zoneOf[i + width]]) continue;
+      let touched = false;
+      for (let dy = -width; dy <= width && !touched; dy += width) {
+        touched = dirty[zoneOf[i + dy - 1]] === 1 || dirty[zoneOf[i + dy]] === 1 || dirty[zoneOf[i + dy + 1]] === 1;
+      }
+      if (!touched) continue;
       let r = 0;
       let g = 0;
       let b = 0;
@@ -520,6 +529,52 @@ function renderColoriageCanvasGame(container, god) {
     dirty[z] = 1;
     queueRender();
   }
+
+  // --- sauvegarde ------------------------------------------------------------
+  // Une zone est repérée par l'un de ses pixels plutôt que par son numéro : un
+  // dessin enregistré survit ainsi à une amélioration du découpage.
+  function storeDrawing() {
+    const groups = new Map(); // remplissage -> pixels repères de ses zones
+    fills.forEach((fill, z) => {
+      if (!fill) return;
+      if (!groups.has(fill)) groups.set(fill, []);
+      groups.get(fill).push(zones.pixels[(zones.start[z] + zones.start[z + 1]) >> 1]);
+    });
+    if (!groups.size) {
+      saveDrawing(god.id, null);
+      return;
+    }
+    flushRender();
+    const thumb = document.createElement("canvas");
+    thumb.width = 300;
+    thumb.height = Math.round((300 * height) / width);
+    const c = thumb.getContext("2d");
+    c.imageSmoothingQuality = "high";
+    c.drawImage(canvas, 0, 0, thumb.width, thumb.height);
+    saveDrawing(god.id, {
+      width,
+      height,
+      fills: [...groups].map(([fill, marks]) => ({ paint: fill.paint.id, glitter: fill.glitter, box: fill.box, marks })),
+      thumb: thumb.toDataURL("image/jpeg", 0.8),
+    });
+  }
+
+  function restoreDrawing() {
+    const saved = loadDrawing(god.id);
+    if (!saved || saved.width !== width || saved.height !== height) return;
+    const paints = [...FLAT_PAINTS, ...GRADIENT_PAINTS, ...godPatterns(god.id)];
+    saved.fills.forEach((item) => {
+      const found = paints.find((p) => p.id === item.paint);
+      if (!found) return; // peinture retirée depuis
+      const list = [...new Set(item.marks.map((i) => zones.zoneOf[i]))];
+      const fill = { paint: found, glitter: item.glitter, box: item.box, key: fillKey(found, item.glitter, list) };
+      list.forEach((z) => setZone(z, fill));
+    });
+    updateSparkles();
+    celebrated = coloredShare() >= COL_DONE_SHARE; // pas de nouvelle fête au retour
+  }
+
+  const fillKey = (p, glitter, list) => `${p.id}|${glitter}|${Math.min(...list)}|${list.length}`;
 
   const updateSparkles = () => sparkles.update(zones, width, fills);
 
@@ -550,7 +605,7 @@ function renderColoriageCanvasGame(container, god) {
       return;
     }
     const targets = (wholeMode && groupOf[z]) || [z];
-    const key = `${paint.id}|${glitterOn}|${targets[0]}|${targets.length}`;
+    const key = fillKey(paint, glitterOn, targets);
     if (targets.every((t) => fills[t] && fills[t].key === key)) return;
     const fill = { paint, glitter: glitterOn, key, box: paint.kind === "gradient" ? boxOf(targets) : null };
     targets.forEach((t) => {
@@ -621,6 +676,7 @@ function renderColoriageCanvasGame(container, god) {
     if (stroke.changes.length) {
       history.push(stroke.changes);
       updateSparkles();
+      storeDrawing();
     }
     stroke = null;
     undoBtn.disabled = !history.length;
@@ -637,7 +693,10 @@ function renderColoriageCanvasGame(container, god) {
     const changes = history.pop();
     if (changes) changes.reverse().forEach(([z, previous]) => setZone(z, previous));
     undoBtn.disabled = !history.length;
-    if (changes) updateSparkles();
+    if (changes) {
+      updateSparkles();
+      storeDrawing();
+    }
   });
 
   // « Tout effacer » s'annule aussi avec la flèche
@@ -648,6 +707,7 @@ function renderColoriageCanvasGame(container, god) {
     if (changes.length) history.push(changes);
     changes.forEach(([z]) => setZone(z, null));
     updateSparkles();
+    storeDrawing();
     undoBtn.disabled = !history.length;
     celebrated = false;
     doneEl.hidden = true;
@@ -666,15 +726,19 @@ function renderColoriageCanvasGame(container, god) {
     col_downloadCanvas(picture, `${god.id}-mini-olympe.png`);
   });
 
-  function checkComplete() {
-    if (celebrated) return;
-    // Seuil volontairement pas trop strict : un enfant ne coloriera pas
-    // forcément tous les petits détails, et ce n'est pas grave.
+  function coloredShare() {
     let colored = 0;
     fills.forEach((fill, z) => {
       if (fill) colored += zoneShare(z);
     });
-    if (colored < 0.7) return;
+    return colored;
+  }
+
+  function checkComplete() {
+    if (celebrated) return;
+    // Seuil volontairement pas trop strict : un enfant ne coloriera pas
+    // forcément tous les petits détails, et ce n'est pas grave.
+    if (coloredShare() < COL_DONE_SHARE) return;
     celebrated = true;
     markColored(god.id);
     confettiBurst();
