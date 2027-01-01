@@ -307,6 +307,7 @@ function buildRelief(luma, width, height, round, blur) {
 //   objet  : brillant, avec reflets blancs (vases, bijoux, armes...)
 //   tissu  : mat, grands plis doux
 //   cheveux: mat, mèches un peu plus marquées (aussi pelages et plumes)
+//   terrain: très léger (rochers et sols, pleins de petits traits)
 //   fond   : aucun relief
 // dark / light : force des ombres et de la lumière ; soft : relief adouci ;
 // rich : les ombres restent dans la teinte de la couleur au lieu de grisonner.
@@ -314,11 +315,14 @@ const MATERIALS = {
   objet: { dark: 0.5, light: 0.5, rich: 0, soft: false },
   tissu: { dark: 0.26, light: 0.16, rich: 1.5, soft: true },
   cheveux: { dark: 0.3, light: 0.09, rich: 1, soft: false },
+  terrain: { dark: 0.2, light: 0.1, rich: 1, soft: false },
   fond: null,
 };
 const GROUP_MATERIALS = {
   ciel: "fond", fond: "fond", cadre: "fond", mer: "fond", disque: "fond", peau: "fond",
   robe: "tissu", toge: "tissu", tunique: "tissu", cape: "tissu", ceinture: "tissu", bandeau: "tissu", galon: "tissu", nuages: "tissu",
+  falaise: "terrain", falaise2: "terrain", chemin: "terrain", sol: "terrain", plaine: "terrain", riviere: "terrain",
+  rochers: "terrain", montagne: "terrain", montagnes: "terrain", colline: "terrain", collines: "terrain", champ: "terrain", terre: "terrain",
   cheveux: "cheveux", biche: "cheveux", oreilles: "cheveux", cerbere: "cheveux", colombe: "cheveux", chouette1: "cheveux",
   chouette2: "cheveux", paon: "cheveux", queue: "cheveux", ailes: "cheveux", ailes2: "cheveux", ailes3: "cheveux",
   plumes: "cheveux", plumes2: "cheveux", plumes3: "cheveux",
