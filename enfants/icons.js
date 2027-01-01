@@ -475,6 +475,33 @@ const SYMBOLS = {
       { id: "feuille", shapes: [{ t: "path", d: "M54 20 C58 4 76 2 86 8 C80 22 66 28 54 20 Z" }] },
     ],
   },
+  lune: {
+    parts: [{ id: "main", shapes: [{ t: "path", d: "M62 6 A46 46 0 1 0 94 66 A38 38 0 1 1 62 6 Z" }] }],
+  },
+  etoile: {
+    parts: [{ id: "main", shapes: [{ t: "polygon", points: "50.0,6.0 61.8,36.8 94.7,38.5 69.0,59.2 77.6,91.0 50.0,73.0 22.4,91.0 31.0,59.2 5.3,38.5 38.2,36.8" }] }],
+  },
+  bouclier: {
+    parts: [
+      { id: "main", shapes: [{ t: "circle", cx: 50, cy: 50, r: 46 }] },
+      { id: "coeur", shapes: [{ t: "circle", cx: 50, cy: 50, r: 34 }, { t: "circle", cx: 50, cy: 50, r: 12 }] },
+    ],
+  },
+  fleur: {
+    parts: [
+      {
+        id: "main",
+        shapes: [
+          { t: "ellipse", cx: 50.0, cy: 23.0, rx: 16, ry: 21, rotate: 0 },
+          { t: "ellipse", cx: 75.7, cy: 41.7, rx: 16, ry: 21, rotate: 72 },
+          { t: "ellipse", cx: 65.9, cy: 71.8, rx: 16, ry: 21, rotate: 144 },
+          { t: "ellipse", cx: 34.1, cy: 71.8, rx: 16, ry: 21, rotate: 216 },
+          { t: "ellipse", cx: 24.3, cy: 41.7, rx: 16, ry: 21, rotate: 288 },
+        ],
+      },
+      { id: "coeur", shapes: [{ t: "circle", cx: 50, cy: 50, r: 13 }] },
+    ],
+  },
 };
 
 // --- rendu : badge plat (une seule couleur, utilisé partout hors coloriage)

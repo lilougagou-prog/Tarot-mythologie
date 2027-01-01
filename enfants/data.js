@@ -386,6 +386,7 @@ const GODS = [
   {
     id: "hesperides",
     name: "Les Hespérides",
+    plural: true,
     title: "Les nymphes du soir",
     domain: "Le jardin aux pommes d'or",
     symbol: "pomme",
@@ -410,6 +411,63 @@ const GODS = [
       "Amphitrite est la reine de la mer et la femme de Poséidon. Elle vit dans un palais doré au fond de l'eau, entourée de dauphins et de poissons.",
     funFact:
       "Quand Poséidon l'a demandée en mariage, elle s'est cachée ! C'est un dauphin qui l'a retrouvée et convaincue. Pour le remercier, Poséidon l'a placé parmi les étoiles.",
+  },
+  {
+    id: "selene",
+    name: "Séléné",
+    title: "La déesse de la Lune",
+    domain: "La Lune et la nuit",
+    symbol: "lune",
+    symbolName: "Le croissant de lune",
+    color: "#4263eb",
+    accent: "#dbe4ff",
+    description:
+      "Séléné est la sœur d'Hélios et d'Éos. Quand le Soleil se couche, elle traverse à son tour le ciel sur un char d'argent et éclaire la nuit.",
+    funFact:
+      "Chaque nuit, elle rend visite à Endymion, un jeune berger endormi pour toujours et qui ne vieillit jamais. Tu le vois sous l'arbre, sur la deuxième image ?",
+  },
+  {
+    id: "achille",
+    name: "Achille",
+    title: "Le héros de la guerre de Troie",
+    domain: "Le courage au combat",
+    symbol: "bouclier",
+    symbolName: "Le bouclier",
+    color: "#c92a2a",
+    accent: "#ffe3e3",
+    description:
+      "Achille est le guerrier grec le plus rapide et le plus courageux de la guerre de Troie. Sa maman, Thétis, est une nymphe de la mer.",
+    funFact:
+      "On raconte que Thétis l'a plongé bébé dans un fleuve magique pour le protéger, en le tenant par le talon. C'était donc son seul point faible : voilà pourquoi on parle du « talon d'Achille » !",
+  },
+  {
+    id: "graces",
+    name: "Les Trois Grâces",
+    plural: true,
+    title: "Les déesses du charme et de la joie",
+    domain: "La beauté, la joie et les fêtes",
+    symbol: "fleur",
+    symbolName: "La fleur",
+    color: "#e64980",
+    accent: "#ffdeeb",
+    description:
+      "Aglaé, Euphrosyne et Thalie sont trois sœurs, filles de Zeus. Elles accompagnent Aphrodite, et apportent la bonne humeur à toutes les fêtes de l'Olympe.",
+    funFact:
+      "Leurs noms veulent dire quelque chose : Aglaé, c'est l'éclat, Euphrosyne, la joie, et Thalie, l'abondance. En Grèce, on les appelle les Charites.",
+  },
+  {
+    id: "andromede",
+    name: "Andromède",
+    title: "La princesse aux étoiles",
+    domain: "Le courage et les étoiles",
+    symbol: "etoile",
+    symbolName: "L'étoile",
+    color: "#b35c00",
+    accent: "#ffe8b3",
+    description:
+      "Andromède est une princesse d'Éthiopie. Un monstre marin menaçait son royaume, mais le héros Persée est arrivé à temps pour la sauver, et ils se sont mariés.",
+    funFact:
+      "Andromède, Persée et ses parents, Céphée et Cassiopée, sont tous devenus des constellations : tu peux les chercher dans le ciel !",
   },
 ];
 
@@ -495,10 +553,22 @@ const GALLERY_IMAGES = {
   ilithyie: "assets/galerie/ilithyie.jpg",
   hesperides: "assets/galerie/hesperides.jpg",
   amphitrite: "assets/galerie/amphitrite.jpg",
+  demeter: "assets/galerie/demeter.jpg",
+  hera: "assets/galerie/hera.jpg",
+  hestia: "assets/galerie/hestia.jpg",
+  dionysos: "assets/galerie/dionysos.jpg",
+  hephaistos: "assets/galerie/hephaistos.jpg",
+  hermes: "assets/galerie/hermes.jpg",
+  selene: "assets/galerie/selene.jpg",
+  selene2: "assets/galerie/selene2.jpg",
+  hygie: "assets/galerie/hygie.jpg",
+  achille: "assets/galerie/achille.jpg",
+  graces: "assets/galerie/graces.jpg",
+  andromede: "assets/galerie/andromede.jpg",
 };
 const galleryPortrait = (id) => GALLERY_IMAGES[id] || PORTRAIT_IMAGES[id];
 // seconds portraits, montrés à côté du premier sur la fiche
-const EXTRA_PORTRAITS = { iris: ["iris2"] };
+const EXTRA_PORTRAITS = { iris: ["iris2"], selene: ["selene2"] };
 
 function randomGods(count, excludeIds) {
   const pool = GODS.filter((g) => !excludeIds || !excludeIds.includes(g.id));

@@ -205,6 +205,9 @@ function renderGalerie(container) {
 }
 
 // ---------------------------------------------------------------------------
+// espaces insécables : « ! », « ? » et « : » ne partent jamais seuls à la ligne
+const frenchSpaces = (text) => text.replace(/ ([!?:;»])/g, "&nbsp;$1").replace(/« /g, "«&nbsp;");
+
 function renderFiche(container, id) {
   const god = getGod(id);
   if (!god) {
@@ -235,11 +238,11 @@ function renderFiche(container, id) {
     <h2 class="fiche-name">${god.name}</h2>
     <div class="fiche-title">${god.title}</div>
     <div class="fiche-domain">✦ ${god.domain}</div>
-    <p class="fiche-desc">${god.description}</p>
-    <div class="fiche-symbol">${god.id === "hesperides" ? "Leur" : "Son"} symbole : <strong>${god.symbolName}</strong></div>
+    <p class="fiche-desc">${frenchSpaces(god.description)}</p>
+    <div class="fiche-symbol">${god.plural ? "Leur" : "Son"} symbole : <strong>${god.symbolName}</strong></div>
     <div class="fiche-funfact">
       <div class="fiche-funfact-label">💡 Le sais-tu ?</div>
-      <div>${god.funFact}</div>
+      <div>${frenchSpaces(god.funFact)}</div>
     </div>
     ${COLORING_IMAGES[god.id] ? `<div class="fiche-actions">
       <a class="btn btn-primary" href="#/coloriage/${god.id}">🎨 Colorier ${god.name}</a>
