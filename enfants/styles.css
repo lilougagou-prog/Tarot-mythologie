@@ -332,6 +332,7 @@ main.screen { padding: 4px 16px 24px; }
 }
 .coloriage-buttons { display: flex; gap: 10px; width: 100%; flex-wrap: wrap; }
 .coloriage-buttons .btn { flex: 1; min-width: 130px; }
+.coloriage-buttons .btn:disabled { opacity: 0.45; cursor: default; }
 .color-swatch {
   width: 100%;
   aspect-ratio: 1;

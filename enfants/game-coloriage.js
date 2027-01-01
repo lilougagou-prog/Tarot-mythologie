@@ -1,8 +1,9 @@
 // ============================================================================
 // Mini Olympe — mini-jeu Coloriage
 // Deux moteurs cohabitent :
-//  - un dessin illustré (PNG trait noir) + remplissage façon "pot de peinture"
-//    (flood fill sur canvas), pour les dieux listés dans COLORING_IMAGES ;
+//  - un dessin illustré (PNG trait noir), découpé automatiquement en zones
+//    (zones.js) puis colorié zone par zone sur canvas, pour les dieux listés
+//    dans COLORING_IMAGES ;
 //  - à défaut, l'emblème vectoriel généré en JS (icons.js) avec ses régions
 //    déjà découpées.
 // Ajouter une illustration : déposer le PNG dans assets/coloriage/ et ajouter
@@ -35,15 +36,25 @@ const COLORING_IMAGES = {
   iris: "assets/coloriage/iris.png",
 };
 
-// résolution de travail max du canvas (largeur, en px) : suffisant pour un
-// dessin net à l'écran, tout en gardant le remplissage rapide sur mobile.
-const COL_CANVAS_MAX_WIDTH = 800;
-// luminosité (0-255) en dessous de laquelle un pixel est considéré comme un
-// trait noir (frontière), et non comme une zone à colorier. Assez strict
-// pour ne jamais laisser le remplissage déborder au travers d'un trait fin,
-// même antialiasé (testé sur toutes les illustrations : marge blanche fine
-// mais nette autour de chaque trait plutôt qu'un débordement).
-const COL_LINE_THRESHOLD = 246;
+// Coutures invisibles, pour les rares dessins où un contour reste franchement
+// ouvert (les petits trous, eux, sont refermés tout seuls par zones.js).
+// Segments [x1, y1, x2, y2] en pixels de l'image d'origine.
+const COLORING_SEAMS = {
+  zeus: [[406, 1052, 469, 1045]], // bas de la tunique / nuage
+  hephaistos: [
+    [668, 406, 656, 408], // montagne / marteau
+    [629, 530, 639, 570], // marteau / colline
+    [598, 592, 538, 584], // colline / manche du marteau
+  ],
+};
+
+// largeur de travail max du canvas (px) : la définition native des dessins
+const COL_CANVAS_MAX_WIDTH = 1000;
+// luminosité à partir de laquelle le papier est considéré comme blanc pur
+const COL_PAPER_WHITE = 245;
+// en glissant le doigt depuis un petit détail, on ne colorie que des zones
+// plus petites que cette part du dessin (le ciel ne se remplit pas par erreur)
+const COL_DRAG_MAX_SHARE = 0.012;
 
 function col_hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -163,6 +174,7 @@ function col_buildShell(container, god, contentHtml) {
     <div class="coloriage-toolbar">
       <div class="color-palette" role="listbox" aria-label="Couleurs"></div>
       <div class="coloriage-buttons">
+        <button type="button" class="btn btn-ghost" id="col-undo" disabled>↶ Annuler</button>
         <button type="button" class="btn btn-ghost" id="col-clear">↺ Effacer</button>
         <button type="button" class="btn btn-primary" id="col-save">💾 Enregistrer</button>
       </div>
@@ -204,17 +216,36 @@ function renderColoriageEmblemGame(container, god) {
   selectedColor = col_buildPalette(wrap, (c) => (selectedColor = c));
 
   const svgEl = wrap.querySelector(".coloring-svg");
+  const undoBtn = wrap.querySelector("#col-undo");
+  const history = [];
   svgEl.addEventListener("click", (ev) => {
     const region = ev.target.closest("[data-region]");
     if (!region) return;
-    region.style.fill = selectedColor;
-    painted.add(region.getAttribute("data-region"));
+    if (region.style.fill && region.dataset.color === selectedColor) return;
+    history.push([region, region.dataset.color || ""]);
+    setRegion(region, selectedColor);
+    undoBtn.disabled = false;
     checkComplete();
   });
 
+  function setRegion(region, color) {
+    region.style.fill = color;
+    region.dataset.color = color;
+    const id = region.getAttribute("data-region");
+    if (color) painted.add(id);
+    else painted.delete(id);
+  }
+
+  undoBtn.addEventListener("click", () => {
+    const last = history.pop();
+    if (last) setRegion(last[0], last[1]);
+    undoBtn.disabled = !history.length;
+  });
+
   wrap.querySelector("#col-clear").addEventListener("click", () => {
-    svgEl.querySelectorAll("[data-region]").forEach((r) => (r.style.fill = ""));
-    painted.clear();
+    svgEl.querySelectorAll("[data-region]").forEach((r) => setRegion(r, ""));
+    history.length = 0;
+    undoBtn.disabled = true;
     celebrated = false;
     wrap.querySelector("#col-done").hidden = true;
   });
@@ -232,13 +263,18 @@ function renderColoriageEmblemGame(container, god) {
   }
 }
 
-// --- moteur 2 : illustration PNG + remplissage "pot de peinture" ----------
+// --- moteur 2 : illustration PNG découpée en zones (zones.js) -------------
+// Le dessin affiché = couleur de la zone × encre du trait. La couleur passe
+// sous le trait, qui garde ses dégradés : ni liseré blanc, ni bord en escalier.
 function renderColoriageImageGame(container, god) {
   let selectedColor = COL_PALETTE[0];
   let celebrated = false;
-  let ctx, width, height, fillableMask, everFilled, originalData, currentData;
-  let totalFillable = 0;
-  let coloredCount = 0;
+  let ctx, width, height, zones, ink, frame, edges;
+  let zoneColors = []; // couleur "#rrggbb" de chaque zone, ou null
+  let zoneRgb; // la même chose en RGB, pour le rendu
+  let history = []; // un élément par geste : [[zone, couleur précédente], ...]
+  let stroke = null; // geste en cours
+  let renderQueued = false;
 
   const wrap = col_buildShell(
     container,
@@ -253,6 +289,7 @@ function renderColoriageImageGame(container, god) {
   const canvas = wrap.querySelector("#col-canvas");
   const loadingEl = wrap.querySelector("#col-loading");
   const doneEl = wrap.querySelector("#col-done");
+  const undoBtn = wrap.querySelector("#col-undo");
 
   const img = new Image();
   img.onload = () => {
@@ -262,25 +299,26 @@ function renderColoriageImageGame(container, god) {
     canvas.width = width;
     canvas.height = height;
     ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, width, height);
     ctx.drawImage(img, 0, 0, width, height);
+    frame = ctx.getImageData(0, 0, width, height);
 
-    originalData = ctx.getImageData(0, 0, width, height);
-    currentData = ctx.createImageData(width, height);
-    currentData.data.set(originalData.data);
-
-    everFilled = new Uint8Array(width * height);
-
-    fillableMask = new Uint8Array(width * height);
-    totalFillable = 0;
-    for (let i = 0; i < width * height; i++) {
-      const o = i * 4;
-      const luma =
-        originalData.data[o] * 0.299 + originalData.data[o + 1] * 0.587 + originalData.data[o + 2] * 0.114;
-      if (luma > COL_LINE_THRESHOLD) {
-        fillableMask[i] = 1;
-        totalFillable++;
-      }
+    const size = width * height;
+    const luma = new Uint8Array(size);
+    ink = new Float32Array(size);
+    for (let i = 0, o = 0; i < size; i++, o += 4) {
+      luma[i] = frame.data[o] * 0.299 + frame.data[o + 1] * 0.587 + frame.data[o + 2] * 0.114;
+      ink[i] = Math.min(1, luma[i] / COL_PAPER_WHITE);
     }
+    (COLORING_SEAMS[god.id] || []).forEach((seam) => drawSeam(luma, seam.map((v) => v * scale)));
+
+    zones = zones_build(luma, width, height);
+    zoneColors = new Array(zones.count).fill(null);
+    zoneRgb = new Uint8Array(zones.count * 3).fill(255);
+    edges = findEdges();
+    for (let z = 0; z < zones.count; z++) paintZonePixels(z);
+    ctx.putImageData(frame, 0, 0);
     loadingEl.hidden = true;
     canvas.hidden = false;
   };
@@ -289,55 +327,112 @@ function renderColoriageImageGame(container, god) {
   };
   img.src = COLORING_IMAGES[god.id];
 
-  function floodFill(startX, startY) {
-    const startIdx = startY * width + startX;
-    if (!fillableMask[startIdx]) return; // clic sur un trait : rien à faire
-
-    const [r, g, b] = col_hexToRgb(selectedColor);
-    const visited = new Uint8Array(width * height);
-    const stack = [startIdx];
-    visited[startIdx] = 1;
-    let newlyFilled = 0;
-
-    const tryPush = (n) => {
-      if (!visited[n] && fillableMask[n]) {
-        visited[n] = 1;
-        stack.push(n);
+  // trace un trait de 3 px dans la carte de découpage seulement (jamais affiché)
+  function drawSeam(luma, [x1, y1, x2, y2]) {
+    const steps = Math.ceil(Math.hypot(x2 - x1, y2 - y1)) * 2;
+    for (let s = 0; s <= steps; s++) {
+      const cx = Math.round(x1 + ((x2 - x1) * s) / steps);
+      const cy = Math.round(y1 + ((y2 - y1) * s) / steps);
+      for (let y = Math.max(0, cy - 1); y <= Math.min(height - 1, cy + 1); y++) {
+        for (let x = Math.max(0, cx - 1); x <= Math.min(width - 1, cx + 1); x++) {
+          const i = y * width + x;
+          luma[i] = Math.min(luma[i], x === cx && y === cy ? 100 : 200);
+        }
       }
-    };
-
-    while (stack.length) {
-      const idx = stack.pop();
-      const x = idx % width;
-      const y = (idx / width) | 0;
-      const o = idx * 4;
-      currentData.data[o] = r;
-      currentData.data[o + 1] = g;
-      currentData.data[o + 2] = b;
-      currentData.data[o + 3] = 255;
-      if (!everFilled[idx]) {
-        everFilled[idx] = 1;
-        newlyFilled++;
-      }
-      if (x > 0) tryPush(idx - 1);
-      if (x < width - 1) tryPush(idx + 1);
-      if (y > 0) tryPush(idx - width);
-      if (y < height - 1) tryPush(idx + width);
     }
-
-    ctx.putImageData(currentData, 0, 0);
-    coloredCount += newlyFilled;
-    checkComplete();
   }
 
-  // Peindre au doigt/souris : un simple clic remplit une zone, mais glisser
-  // (comme un pinceau) remplit d'affilée toutes les petites zones traversées
-  // — bien plus rapide sur les dessins avec beaucoup de petits détails (plis,
-  // mèches...) qu'un tapotement zone par zone.
-  let dragging = false;
-  let lastX = -1;
-  let lastY = -1;
+  // pixels à la frontière de deux zones : leur couleur est un mélange
+  function findEdges() {
+    const { zoneOf } = zones;
+    const list = [];
+    for (let y = 1; y < height - 1; y++) {
+      for (let x = 1; x < width - 1; x++) {
+        const i = y * width + x;
+        const z = zoneOf[i];
+        if (zoneOf[i - 1] !== z || zoneOf[i + 1] !== z || zoneOf[i - width] !== z || zoneOf[i + width] !== z) {
+          list.push(i);
+        }
+      }
+    }
+    return Int32Array.from(list);
+  }
 
+  function paintZonePixels(z) {
+    const r = zoneRgb[z * 3];
+    const g = zoneRgb[z * 3 + 1];
+    const b = zoneRgb[z * 3 + 2];
+    for (let k = zones.start[z]; k < zones.start[z + 1]; k++) {
+      const i = zones.pixels[k];
+      const o = i * 4;
+      frame.data[o] = r * ink[i];
+      frame.data[o + 1] = g * ink[i];
+      frame.data[o + 2] = b * ink[i];
+      frame.data[o + 3] = 255;
+    }
+  }
+
+  function smoothEdges() {
+    const { zoneOf } = zones;
+    for (let k = 0; k < edges.length; k++) {
+      const i = edges[k];
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      for (let dy = -width; dy <= width; dy += width) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const z = zoneOf[i + dy + dx] * 3;
+          r += zoneRgb[z];
+          g += zoneRgb[z + 1];
+          b += zoneRgb[z + 2];
+        }
+      }
+      const o = i * 4;
+      const f = ink[i] / 9;
+      frame.data[o] = r * f;
+      frame.data[o + 1] = g * f;
+      frame.data[o + 2] = b * f;
+    }
+  }
+
+  // un seul affichage par image, même si le doigt traverse plusieurs zones
+  function queueRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(flushRender);
+  }
+  function flushRender() {
+    if (!renderQueued) return;
+    renderQueued = false;
+    smoothEdges();
+    ctx.putImageData(frame, 0, 0);
+  }
+
+  function setZone(z, color) {
+    zoneColors[z] = color;
+    zoneRgb.set(color ? col_hexToRgb(color) : [255, 255, 255], z * 3);
+    paintZonePixels(z);
+    queueRender();
+  }
+
+  const zoneShare = (z) => (zones.start[z + 1] - zones.start[z]) / (width * height);
+
+  function paintAt(x, y) {
+    if (x < 0 || x >= width || y < 0 || y >= height) return;
+    const z = zones.zoneOf[y * width + x];
+    if (!stroke.started) {
+      stroke.started = true;
+      stroke.detailsOnly = zoneShare(z) <= COL_DRAG_MAX_SHARE;
+    } else if (stroke.detailsOnly && zoneShare(z) > COL_DRAG_MAX_SHARE) {
+      return;
+    }
+    if (zoneColors[z] === selectedColor) return;
+    stroke.changes.push([z, zoneColors[z]]);
+    setZone(z, selectedColor);
+  }
+
+  // Un tapotement colorie une zone ; en glissant, on colorie d'affilée toutes
+  // les zones traversées (pratique pour les épis, les mèches, les feuilles...).
   const pixelFromEvent = (ev) => {
     const rect = canvas.getBoundingClientRect();
     return {
@@ -347,49 +442,68 @@ function renderColoriageImageGame(container, god) {
   };
 
   canvas.addEventListener("pointerdown", (ev) => {
-    if (!ctx) return;
-    dragging = true;
+    if (!zones || stroke) return;
     canvas.setPointerCapture(ev.pointerId);
     const { x, y } = pixelFromEvent(ev);
-    lastX = x;
-    lastY = y;
-    if (x >= 0 && x < width && y >= 0 && y < height) floodFill(x, y);
+    stroke = { pointerId: ev.pointerId, x, y, changes: [], started: false, detailsOnly: false };
+    paintAt(x, y);
   });
   canvas.addEventListener("pointermove", (ev) => {
-    if (!dragging || !ctx) return;
+    if (!stroke || ev.pointerId !== stroke.pointerId) return;
     const { x, y } = pixelFromEvent(ev);
-    if (x < 0 || x >= width || y < 0 || y >= height) return;
-    if (Math.abs(x - lastX) < 5 && Math.abs(y - lastY) < 5) return;
-    lastX = x;
-    lastY = y;
-    floodFill(x, y);
+    const length = Math.hypot(x - stroke.x, y - stroke.y);
+    if (length < 6) return;
+    // points intermédiaires : un geste rapide ne saute aucun détail
+    const steps = Math.ceil(length / 4);
+    for (let s = 1; s <= steps; s++) {
+      paintAt(
+        Math.round(stroke.x + ((x - stroke.x) * s) / steps),
+        Math.round(stroke.y + ((y - stroke.y) * s) / steps)
+      );
+    }
+    stroke.x = x;
+    stroke.y = y;
   });
-  const stopDragging = () => (dragging = false);
-  canvas.addEventListener("pointerup", stopDragging);
-  canvas.addEventListener("pointerleave", stopDragging);
-  canvas.addEventListener("pointercancel", stopDragging);
+  const endStroke = (ev) => {
+    if (!stroke || ev.pointerId !== stroke.pointerId) return;
+    if (stroke.changes.length) history.push(stroke.changes);
+    stroke = null;
+    undoBtn.disabled = !history.length;
+    checkComplete();
+  };
+  canvas.addEventListener("pointerup", endStroke);
+  canvas.addEventListener("pointercancel", endStroke);
+
+  undoBtn.addEventListener("click", () => {
+    const changes = history.pop();
+    if (changes) changes.reverse().forEach(([z, previous]) => setZone(z, previous));
+    undoBtn.disabled = !history.length;
+  });
 
   wrap.querySelector("#col-clear").addEventListener("click", () => {
-    if (!ctx) return;
-    currentData.data.set(originalData.data);
-    ctx.putImageData(currentData, 0, 0);
-    everFilled.fill(0);
-    coloredCount = 0;
+    if (!zones) return;
+    for (let z = 0; z < zones.count; z++) if (zoneColors[z]) setZone(z, null);
+    history = [];
+    undoBtn.disabled = true;
     celebrated = false;
     doneEl.hidden = true;
   });
 
   wrap.querySelector("#col-save").addEventListener("click", () => {
-    if (!ctx) return;
+    if (!zones) return;
+    flushRender();
     col_downloadCanvas(canvas, `${god.id}-mini-olympe.png`);
   });
 
   function checkComplete() {
-    if (celebrated || !totalFillable) return;
-    // Seuil volontairement pas trop strict : certains dessins ont beaucoup
-    // de tout petits détails (mèches, plis) qu'un enfant ne coloriera pas
-    // forcément un par un, et ce n'est pas grave.
-    if (coloredCount / totalFillable < 0.7) return;
+    if (celebrated) return;
+    // Seuil volontairement pas trop strict : un enfant ne coloriera pas
+    // forcément tous les petits détails, et ce n'est pas grave.
+    let colored = 0;
+    zoneColors.forEach((color, z) => {
+      if (color) colored += zoneShare(z);
+    });
+    if (colored < 0.7) return;
     celebrated = true;
     markColored(god.id);
     confettiBurst();
