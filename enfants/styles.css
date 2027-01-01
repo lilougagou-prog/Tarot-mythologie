@@ -165,10 +165,16 @@ main.screen { padding: 4px 16px 24px; }
 .game-card-title { font-weight: 700; font-size: 1.1rem; margin-top: 4px; }
 .game-card-desc { font-size: 0.85rem; color: #495057; margin-top: 4px; line-height: 1.3; }
 
+/* téléphone : le cinquième jeu prend toute la largeur */
+@media (max-width: 743px) { .game-card:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
 .gallery-banner {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  overflow: hidden;
   background: linear-gradient(135deg, #3b5bdb, #9c36b5);
   color: #fff;
   border-radius: var(--radius);
@@ -178,7 +184,37 @@ main.screen { padding: 4px 16px 24px; }
   font-size: 1.1rem;
   margin-bottom: 18px;
 }
+.gallery-banner:active { transform: translateY(3px); box-shadow: none; }
+.gallery-banner-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .gallery-banner-sub { font-size: 0.8rem; font-weight: 500; opacity: 0.9; }
+.gallery-banner-faces { display: flex; flex: none; padding-left: 14px; }
+.gallery-banner-faces img {
+  width: 46px;
+  height: 46px;
+  margin-left: -14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 8%;
+}
+.gallery-banner-stars { position: absolute; inset: 0; pointer-events: none; }
+.gallery-banner-stars i { position: absolute; font-style: normal; font-size: 0.8rem; color: #ffe58a; animation: twinkle 2.6s ease-in-out infinite; }
+.gallery-banner-stars i:nth-child(1) { top: 6%; left: 3%; }
+.gallery-banner-stars i:nth-child(2) { bottom: 4%; left: 34%; font-size: 0.65rem; animation-delay: -0.7s; }
+.gallery-banner-stars i:nth-child(3) { top: 5%; left: 62%; animation-delay: -1.3s; }
+.gallery-banner-stars i:nth-child(4) { bottom: 6%; right: 2%; font-size: 1rem; animation-delay: -1.9s; }
+.gallery-banner-stars i:nth-child(5) { top: 8%; right: 3%; font-size: 0.6rem; animation-delay: -0.3s; }
+@keyframes twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.6) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.25) rotate(40deg); }
+}
+
+/* portrait vivant : zoom lent vers le visage (le reste dans vivant.js) */
+.living { position: relative; width: 100%; height: 100%; transform: scale(1.08); transform-origin: var(--fx) var(--fy); }
+.living img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.living canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.living.is-live { animation: living-zoom 9s ease-in-out infinite alternate; animation-delay: var(--delay); }
+@keyframes living-zoom { from { transform: scale(1.08) rotate(-0.4deg); } to { transform: scale(var(--zoom, 1.24)) rotate(0.6deg); } }
 
 .reset-link {
   display: block;
@@ -239,7 +275,17 @@ main.screen { padding: 4px 16px 24px; }
   position: absolute;
   top: 6px;
   right: 8px;
-  font-size: 1rem;
+  font-size: 1.15rem;
+  z-index: 1;
+  filter: drop-shadow(0 0 4px #ffd43b);
+  animation: star-wink 3.2s ease-in-out infinite;
+}
+.god-card:nth-child(3n) .god-card-found { animation-delay: -1.1s; }
+.god-card:nth-child(3n + 1) .god-card-found { animation-delay: -2.1s; }
+@keyframes star-wink {
+  0%, 70%, 100% { transform: scale(1) rotate(0deg); }
+  80% { transform: scale(1.35) rotate(-14deg); }
+  90% { transform: scale(1.1) rotate(12deg); }
 }
 .symbol-badge { display: block; }
 .symbol-overlay { color: #2b2b2b; }
@@ -255,7 +301,10 @@ main.screen { padding: 4px 16px 24px; }
 }
 .fiche-badge { width: 96px; height: 96px; margin: 0 auto 8px; color: var(--god-color, var(--primary)); }
 .fiche-portrait {
-  width: 140px;
+  display: block;
+  padding: 0;
+  cursor: pointer;
+  width: 200px;
   height: auto;
   aspect-ratio: 3 / 4;
   border-radius: 16px;
@@ -265,6 +314,8 @@ main.screen { padding: 4px 16px 24px; }
   background: #dbe4ff;
 }
 .fiche-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fiche-portrait.pop { animation: portrait-pop 0.5s ease; }
+@keyframes portrait-pop { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.07) rotate(-1.5deg); } 70% { transform: scale(0.98) rotate(1deg); } }
 .fiche-name { margin: 0; font-size: 1.7rem; }
 .fiche-title { color: var(--god-color, var(--primary)); font-weight: 700; margin-top: 2px; }
 .fiche-domain { color: #868e96; font-size: 0.85rem; margin-top: 6px; }
@@ -1057,7 +1108,7 @@ main.screen { padding: 4px 16px 24px; }
   .god-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
   .oeuvres-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 28px; }
   .fiche { max-width: 720px; margin: 0 auto; }
-  .fiche-portrait { width: 220px; }
+  .fiche-portrait { width: 260px; }
 
   .hunt-scene-wrap { width: min(100%, (100vh - 650px) * 1.12); min-width: 420px; margin-left: auto; margin-right: auto; }
   .level-btn { min-height: 44px; padding: 8px 22px; }
@@ -1124,4 +1175,9 @@ main.screen { padding: 4px 16px 24px; }
   .attr-cards + .attr-section-label, .attr-screen > .attr-gods { grid-column: 2; }
   .attr-toolbar + .attr-section-label, .attr-cards + .attr-section-label { grid-row: 3; }
   .attr-screen > .attr-cards, .attr-screen > .attr-gods { grid-row: 4; width: 100%; max-width: calc((100vh - 260px) * 1.1); }
+}
+
+/* ---------- moins d'animations, si l'appareil le demande ------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .living.is-live, .god-card-found, .gallery-banner-stars i, .fiche-portrait.pop { animation: none; }
 }

@@ -12,7 +12,7 @@ const GAMES_MENU = [
     key: "coloriage",
     emoji: "🎨",
     title: "Coloriage",
-    desc: "Colorie les emblèmes des dieux avec tes couleurs préférées.",
+    desc: "Colorie, maquille et décore les dieux de l'Olympe.",
     color: "#e64980",
   },
   {
@@ -135,6 +135,20 @@ function renderHome(container) {
   `;
   container.appendChild(hero);
 
+  const gallery = document.createElement("a");
+  gallery.href = "#/galerie";
+  gallery.className = "gallery-banner";
+  gallery.innerHTML = `
+    <span class="gallery-banner-stars" aria-hidden="true"><i>✦</i><i>✦</i><i>✦</i><i>✦</i><i>✦</i></span>
+    <span class="gallery-banner-text">
+      <span>📖 Galerie des dieux</span>
+      <span class="gallery-banner-sub">Découvre tous les dieux et héros</span>
+    </span>
+    <span class="gallery-banner-faces" aria-hidden="true">
+      ${["athena", "zeus", "aphrodite"].map((id) => `<img src="${PORTRAIT_IMAGES[id]}" alt="">`).join("")}
+    </span>`;
+  container.appendChild(gallery);
+
   const grid = document.createElement("section");
   grid.className = "game-grid";
   GAMES_MENU.forEach((g) => {
@@ -150,12 +164,6 @@ function renderHome(container) {
     grid.appendChild(card);
   });
   container.appendChild(grid);
-
-  const gallery = document.createElement("a");
-  gallery.href = "#/galerie";
-  gallery.className = "gallery-banner";
-  gallery.innerHTML = `<span>📖 Galerie des dieux</span><span class="gallery-banner-sub">Découvre les fiches de tous les dieux et héros</span>`;
-  container.appendChild(gallery);
 
   const reset = document.createElement("button");
   reset.className = "reset-link";
@@ -182,7 +190,7 @@ function renderGalerie(container) {
     const found = p.discovered.includes(g.id);
     const portrait = PORTRAIT_IMAGES[g.id];
     const badge = portrait
-      ? `<div class="god-card-badge god-card-portrait"><img src="${portrait}" alt="${g.name}"></div>`
+      ? `<div class="god-card-badge god-card-portrait">${vivant_html(g)}</div>`
       : `<div class="god-card-badge">${renderSymbolBadge(g.symbol)}</div>`;
     card.innerHTML = `
       ${badge}
@@ -193,6 +201,7 @@ function renderGalerie(container) {
     grid.appendChild(card);
   });
   container.appendChild(grid);
+  vivant_start(grid);
 }
 
 // ---------------------------------------------------------------------------
@@ -212,7 +221,7 @@ function renderFiche(container, id) {
 
   const portrait = PORTRAIT_IMAGES[god.id];
   const ficheBadge = portrait
-    ? `<div class="fiche-badge fiche-portrait"><img src="${portrait}" alt="${god.name}"></div>`
+    ? `<button type="button" class="fiche-badge fiche-portrait" aria-label="Animer ${god.name}">${vivant_html(god)}</button>`
     : `<div class="fiche-badge">${renderSymbolBadge(god.symbol)}</div>`;
 
   const wrap = document.createElement("section");
@@ -240,6 +249,16 @@ function renderFiche(container, id) {
     </div>
   `;
   container.appendChild(wrap);
+
+  // toucher le portrait : une gerbe de cœurs, d'étincelles, de feuilles...
+  const [scene] = vivant_start(wrap);
+  const button = wrap.querySelector(".fiche-portrait");
+  if (scene && button) button.addEventListener("click", () => {
+    scene.burst();
+    button.classList.remove("pop");
+    void button.offsetWidth; // relance l'animation
+    button.classList.add("pop");
+  });
 }
 
 router();

@@ -33,6 +33,7 @@ La fin de `styles.css` adapte tous les écrans à l'iPad, en portrait et en pays
 - `zones.js` — découpage d'un dessin au trait en zones à colorier
 - `groupes.js` — grandes zones de chaque illustration, morceaux découpés à la main (`COLORING_CUTS` : yeux, bords de visage) et traits ajoutés (`COLORING_CURVES`) (sans entrée ici, un nouveau dessin se colorie zone par zone)
 - `visages.js` — position des joues et des lèvres de chaque illustration
+- `vivant.js` — portraits animés de la galerie et des fiches (zoom, éclats, lueurs, formes), réglés dieu par dieu dans `LIVING`
 - `tampons.js` — tampons du coloriage (liste, couleurs, dessin des autocollants)
 - `oeuvres.js` — « Ma galerie » : stockage et écrans
 - `peintures.js` — couleurs, motifs, dégradés, paillettes et relief du coloriage
