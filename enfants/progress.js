@@ -68,6 +68,17 @@ function resetProgress() {
   saveProgress({ coloriage: [], discovered: [], objets: 0, labyrinthe: 0, memo: 0 });
 }
 
+// vrai une seule fois par appareil (astuces affichées à la première visite)
+function firstTime(key) {
+  try {
+    if (localStorage.getItem(key)) return false;
+    localStorage.setItem(key, "1");
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 // --- coloriages en cours ----------------------------------------------------
 // Chaque dessin est gardé sur l'appareil jusqu'à « Tout effacer ».
 // { drawing: ce qu'il faut pour le recolorier, thumb: vignette du menu }

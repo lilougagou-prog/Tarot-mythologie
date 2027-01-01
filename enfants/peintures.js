@@ -330,7 +330,9 @@ const GROUP_MATERIALS = {
 
 // --- pastilles de la palette ------------------------------------------------
 function paintSwatchStyle(el, paint) {
-  if (paint.kind === "flat") el.style.background = paint.color;
+  if (paint.kind === "stamp") el.style.background = `#fff url(${stampSprite(paint.motif).toDataURL()}) center / contain no-repeat`;
+  else if (paint.kind === "eraser") el.textContent = "🧽";
+  else if (paint.kind === "flat") el.style.background = paint.color;
   else if (paint.kind === "gradient") el.style.background = `linear-gradient(${paint.metal ? 135 : 180}deg, ${paint.stops.join(", ")})`;
   else {
     el.style.backgroundImage = `url(${paintTile(paint).canvas.toDataURL()})`;

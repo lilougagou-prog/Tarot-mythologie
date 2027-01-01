@@ -103,6 +103,15 @@ function renderColoriagePicker(container) {
   intro.textContent = "Choisis un dieu ou une déesse à colorier !";
   container.appendChild(intro);
 
+  const galleryLink = document.createElement("a");
+  galleryLink.className = "oeuvres-link";
+  galleryLink.href = "#/mes-dessins";
+  galleryLink.innerHTML = `<span>🖼️ Ma galerie</span><span class="oeuvres-count"></span>`;
+  container.appendChild(galleryLink);
+  oeuvres_list().then((list) => {
+    if (list.length) galleryLink.querySelector(".oeuvres-count").textContent = `${list.length} dessin${list.length > 1 ? "s" : ""}`;
+  }).catch(() => {});
+
   const grid = document.createElement("div");
   grid.className = "god-grid";
   coloringGods().forEach((g) => {
@@ -134,6 +143,13 @@ function renderColoriageGame(container, godId) {
     return;
   }
   renderColoriageCanvasGame(container, god);
+}
+
+// empreinte courte d'un texte (pour reconnaître deux coloriages identiques)
+function col_hash(text) {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = (Math.imul(h, 33) ^ text.charCodeAt(i)) >>> 0;
+  return `${h.toString(36)}-${text.length}`;
 }
 
 // --- emblème vectoriel -> images ------------------------------------------
@@ -184,6 +200,7 @@ function col_buildShell(container, god) {
     <button type="button" class="icon-btn" id="col-undo" aria-label="Annuler le dernier coloriage" disabled>
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 4 10l5 5"/><path d="M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/></svg>
     </button>
+    <button type="button" class="icon-btn" id="col-archive" aria-label="Ranger dans ma galerie">🖼️</button>
     <button type="button" class="icon-btn" id="col-save" aria-label="Enregistrer le dessin">💾</button>
   `;
   topbar.appendChild(actions);
@@ -200,19 +217,30 @@ function col_buildShell(container, god) {
       <div class="coloring-area">
         <p class="coloring-loading" id="col-loading">Chargement du dessin…</p>
         <div class="coloring-stage" id="col-stage" hidden>
-          <canvas class="coloring-canvas" id="col-canvas"></canvas>
-          <canvas class="coloring-sparkles" id="col-sparkles" aria-hidden="true"></canvas>
+          <div class="coloring-sheet" id="col-sheet">
+            <canvas class="coloring-canvas" id="col-canvas"></canvas>
+            <canvas class="coloring-overlay" id="col-stamps" aria-hidden="true"></canvas>
+            <canvas class="coloring-overlay" id="col-sparkles" aria-hidden="true"></canvas>
+          </div>
         </div>
+        <button type="button" class="coloring-unzoom" id="col-unzoom" hidden>🔍 Tout voir</button>
         <div class="coloriage-done-msg" id="col-done" role="status" hidden>🎉 Bravo, tu as colorié ${god.name} ! 🎉</div>
+        <div class="coloriage-done-msg coloring-hint" id="col-hint" role="status" hidden></div>
       </div>
       <div class="paint-dock">
         <div class="paint-tabs" role="group" aria-label="Sorte de peinture">
           <button type="button" data-tab="flat" aria-pressed="true">Couleurs</button>
           <button type="button" data-tab="pattern" aria-pressed="false">Motifs</button>
           <button type="button" data-tab="gradient" aria-pressed="false">Dégradés</button>
+          <button type="button" data-tab="stamp" aria-pressed="false">Tampons</button>
         </div>
         <div class="color-palette" role="group" aria-label="Peintures"></div>
         <div class="paint-options">
+          <div class="coloring-switch stamp-sizes" role="group" aria-label="Taille du tampon">
+            <button type="button" data-size="petit" aria-pressed="false">Petit</button>
+            <button type="button" data-size="moyen" aria-pressed="true">Moyen</button>
+            <button type="button" data-size="grand" aria-pressed="false">Grand</button>
+          </div>
           <div class="coloring-switch" role="group" aria-label="Façon de colorier">
             <button type="button" data-mode="whole" aria-pressed="true">Grandes zones</button>
             <button type="button" data-mode="detail" aria-pressed="false">Détails</button>
@@ -225,14 +253,14 @@ function col_buildShell(container, god) {
     <button type="button" class="btn coloring-erase" id="col-clear">🗑️ Tout effacer</button>
   `;
   container.appendChild(wrap);
-  return { wrap, undoBtn: actions.querySelector("#col-undo"), saveBtn: actions.querySelector("#col-save") };
+  return { wrap, undoBtn: actions.querySelector("#col-undo"), saveBtn: actions.querySelector("#col-save"), archiveBtn: actions.querySelector("#col-archive") };
 }
 
-// Affiche les trois familles de peintures ; onSelect reçoit la peinture choisie.
+// Affiche les familles de peintures et les tampons ; onSelect reçoit la peinture choisie.
 function col_buildPalette(wrap, god, onSelect) {
   const paletteEl = wrap.querySelector(".color-palette");
   const tabs = wrap.querySelectorAll(".paint-tabs button");
-  const families = { flat: FLAT_PAINTS, pattern: godPatterns(god.id), gradient: GRADIENT_PAINTS };
+  const families = { flat: FLAT_PAINTS, pattern: godPatterns(god.id), gradient: GRADIENT_PAINTS, stamp: godStamps(god.id) };
   let selected = FLAT_PAINTS[0];
 
   const select = (paint) => {
@@ -247,6 +275,7 @@ function col_buildPalette(wrap, god, onSelect) {
   const show = (family) => {
     tabs.forEach((t) => t.setAttribute("aria-pressed", String(t.dataset.tab === family)));
     paletteEl.dataset.family = family;
+    wrap.querySelector(".paint-dock").dataset.family = family;
     paletteEl.innerHTML = "";
     families[family].forEach((paint) => {
       const sw = document.createElement("button");
@@ -283,23 +312,34 @@ function renderColoriageCanvasGame(container, god) {
   let isSkin; // zones de peau, à maquiller (visages.js)
   let makeup;
   let dirty; // zones à redessiner au prochain affichage
-  let history = []; // un élément par geste : [[zone, remplissage précédent], ...]
+  let stamps = []; // tampons posés ; le tableau est remplacé, jamais modifié
+  let stampSize = "moyen";
+  let history = []; // un élément par geste : { zones: [[zone, remplissage précédent], ...], stamps: tampons d'avant }
   let stroke = null; // geste en cours
   let renderQueued = false;
 
-  const { wrap, undoBtn, saveBtn } = col_buildShell(container, god);
+  const { wrap, undoBtn, saveBtn, archiveBtn } = col_buildShell(container, god);
   col_buildPalette(wrap, god, (chosen) => (paint = chosen));
 
   const canvas = wrap.querySelector("#col-canvas");
   const loadingEl = wrap.querySelector("#col-loading");
   const doneEl = wrap.querySelector("#col-done");
+  const hintEl = wrap.querySelector("#col-hint");
+  const stampsCanvas = wrap.querySelector("#col-stamps");
   const sparkles = col_createSparkles(wrap.querySelector("#col-sparkles"));
 
-  const modeBtns = wrap.querySelectorAll(".coloring-switch button");
+  const modeBtns = wrap.querySelectorAll("[data-mode]");
   modeBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       wholeMode = btn.dataset.mode === "whole";
       modeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    });
+  });
+  const sizeBtns = wrap.querySelectorAll("[data-size]");
+  sizeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      stampSize = btn.dataset.size;
+      sizeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
     });
   });
   wrap.querySelector("#col-glitter").addEventListener("click", (ev) => {
@@ -367,6 +407,8 @@ function renderColoriageCanvasGame(container, god) {
     edges = findEdges();
     groupOf = regionMap ? buildRegionGroups(regionMap) : buildGroups(scale, cutNames);
     sparkles.resize(width, height);
+    stampsCanvas.width = width;
+    stampsCanvas.height = height;
     restoreDrawing();
     renderQueued = true;
     flushRender();
@@ -374,6 +416,15 @@ function renderColoriageCanvasGame(container, god) {
     const stage = wrap.querySelector("#col-stage");
     stage.style.setProperty("--ratio", width / height);
     stage.hidden = false;
+    if (firstTime("miniolympe_astuce_zoom")) showHint("🔍 Écarte deux doigts pour zoomer");
+  }
+
+  let hintTimer = 0;
+  function showHint(text) {
+    hintEl.textContent = text;
+    hintEl.hidden = false;
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => (hintEl.hidden = true), 4500);
   }
 
   function buildGroups(scale, cutNames) {
@@ -558,30 +609,47 @@ function renderColoriageCanvasGame(container, god) {
   // --- sauvegarde ------------------------------------------------------------
   // Une zone est repérée par l'un de ses pixels plutôt que par son numéro : un
   // dessin enregistré survit ainsi à une amélioration du découpage.
-  function storeDrawing() {
+  function describeDrawing() {
     const groups = new Map(); // remplissage -> pixels repères de ses zones
     fills.forEach((fill, z) => {
       if (!fill) return;
       if (!groups.has(fill)) groups.set(fill, []);
       groups.get(fill).push(zones.pixels[(zones.start[z] + zones.start[z + 1]) >> 1]);
     });
-    if (!groups.size) {
-      saveDrawing(god.id, null);
-      return;
-    }
-    flushRender();
-    const thumb = document.createElement("canvas");
-    thumb.width = 300;
-    thumb.height = Math.round((300 * height) / width);
-    const c = thumb.getContext("2d");
-    c.imageSmoothingQuality = "high";
-    c.drawImage(canvas, 0, 0, thumb.width, thumb.height);
-    saveDrawing(god.id, {
+    return {
       width,
       height,
       fills: [...groups].map(([fill, marks]) => ({ paint: fill.paint.id, glitter: fill.glitter, box: fill.box, marks })),
-      thumb: thumb.toDataURL("image/jpeg", 0.8),
-    });
+      stamps,
+    };
+  }
+
+  const isBlank = () => !stamps.length && !fills.some(Boolean);
+
+  // le dessin complet sur un seul canvas, à la largeur demandée
+  function makePicture(targetWidth, withSparkles) {
+    flushRender();
+    const picture = document.createElement("canvas");
+    picture.width = targetWidth;
+    picture.height = Math.round((targetWidth * height) / width);
+    const c = picture.getContext("2d");
+    c.imageSmoothingQuality = "high";
+    c.scale(targetWidth / width, targetWidth / width);
+    c.drawImage(canvas, 0, 0);
+    drawStamps(c, stamps);
+    if (withSparkles) sparkles.drawStill(c);
+    return picture;
+  }
+
+  function storeDrawing() {
+    saveDrawing(god.id, isBlank() ? null : { ...describeDrawing(), thumb: makePicture(300, false).toDataURL("image/jpeg", 0.8) });
+  }
+
+  function setStamps(next) {
+    stamps = next;
+    const c = stampsCanvas.getContext("2d");
+    c.clearRect(0, 0, width, height);
+    drawStamps(c, stamps);
   }
 
   function restoreDrawing() {
@@ -595,6 +663,7 @@ function renderColoriageCanvasGame(container, god) {
       const fill = { paint: found, glitter: item.glitter, box: item.box, key: fillKey(found, item.glitter, list) };
       list.forEach((z) => setZone(z, fill));
     });
+    setStamps(saved.stamps || []);
     updateSparkles();
     celebrated = coloredShare() >= COL_DONE_SHARE; // pas de nouvelle fête au retour
   }
@@ -650,38 +719,152 @@ function renderColoriageCanvasGame(container, god) {
     };
   };
 
+  // --- zoom ------------------------------------------------------------------
+  // Le dessin est agrandi en CSS : pixelFromEvent reste juste sans rien changer.
+  const MAX_ZOOM = 5;
+  const stageEl = wrap.querySelector("#col-stage");
+  const sheetEl = wrap.querySelector("#col-sheet");
+  const unzoomBtn = wrap.querySelector("#col-unzoom");
+  const view = { scale: 1, x: 0, y: 0 };
+  const pointers = new Map(); // doigts posés sur le dessin
+  let pinch = null; // zoom à deux doigts en cours
+
+  function setView(scale, x, y) {
+    const box = { w: stageEl.clientWidth, h: stageEl.clientHeight };
+    view.scale = Math.min(MAX_ZOOM, Math.max(1, scale));
+    view.x = Math.min(0, Math.max(box.w * (1 - view.scale), x));
+    view.y = Math.min(0, Math.max(box.h * (1 - view.scale), y));
+    const zoomed = view.scale > 1;
+    sheetEl.style.transform = zoomed ? `translate(${view.x}px, ${view.y}px) scale(${view.scale})` : "";
+    stageEl.classList.toggle("zoomed", zoomed);
+    unzoomBtn.hidden = !zoomed;
+  }
+  // zoome en gardant sous les doigts le même endroit du dessin
+  function zoomAround(anchor, scale, clientX, clientY) {
+    const rect = stageEl.getBoundingClientRect();
+    const s = Math.min(MAX_ZOOM, Math.max(1, scale));
+    setView(s, clientX - rect.left - anchor.x * s, clientY - rect.top - anchor.y * s);
+  }
+  function anchorAt(clientX, clientY) {
+    const rect = stageEl.getBoundingClientRect();
+    return { x: (clientX - rect.left - view.x) / view.scale, y: (clientY - rect.top - view.y) / view.scale };
+  }
+  function pinchState() {
+    const [a, b] = [...pointers.values()];
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) };
+  }
+  unzoomBtn.addEventListener("click", () => setView(1, 0, 0));
+  const onResize = () => setView(view.scale, view.x, view.y);
+  window.addEventListener("resize", onResize);
+  const cleanupShell = window.__cleanupScreen;
+  window.__cleanupScreen = () => {
+    window.removeEventListener("resize", onResize);
+    cleanupShell();
+  };
+  // ordinateur : pincer sur le pavé tactile, ou Ctrl + molette
+  stageEl.addEventListener("wheel", (ev) => {
+    if (!ev.ctrlKey) return;
+    ev.preventDefault();
+    zoomAround(anchorAt(ev.clientX, ev.clientY), view.scale * Math.exp(-ev.deltaY / 120), ev.clientX, ev.clientY);
+  }, { passive: false });
+
+  // --- gestes ------------------------------------------------------------------
   // Le dessin laisse la page défiler (touch-action: pan-y dans styles.css) :
   // rien n'est colorié tant qu'on ne sait pas si le doigt tapote ou fait défiler.
-  //  - tapoter : colorie au moment où le doigt se relève ;
-  //  - glisser vers le haut ou le bas : fait défiler, ne colorie jamais ;
+  //  - tapoter : colorie, pose ou enlève un tampon, quand le doigt se relève ;
+  //  - deux doigts : zoome et déplace le dessin ;
+  //  - glisser, dessin agrandi : déplace le dessin ;
+  //  - glisser un tampon (onglet Tampons) : le déplace ;
+  //  - glisser vers le haut ou le bas : fait défiler la page, ne colorie jamais ;
   //  - glisser de côté en mode « Détails » : colorie les zones traversées, et
   //    le doigt peut ensuite partir dans tous les sens.
   const TAP_SLOP = 10; // tremblement toléré pour un tapotement (px à l'écran)
+  const isStampTool = () => paint.kind === "stamp" || paint.kind === "eraser";
+
+  // tampon sous le doigt, avec un peu de tolérance (constante à l'écran)
+  function stampUnder(ev) {
+    const { x, y } = pixelFromEvent(ev);
+    return stampAt(stamps, x, y, (8 * width) / canvas.getBoundingClientRect().width);
+  }
+
+  // empêche la page de défiler ou de zoomer quand le geste est pour le dessin
+  stageEl.addEventListener("touchstart", (ev) => {
+    const mine = ev.touches.length > 1 || view.scale > 1 || (zones && paint.kind === "stamp" && stampUnder(ev.touches[0]) >= 0);
+    if (mine && ev.cancelable) ev.preventDefault();
+  }, { passive: false });
+
+  function cancelStroke() {
+    if (!stroke) return;
+    stroke.changes.reverse().forEach(([z, previous]) => setZone(z, previous));
+    if (stroke.mode === "move") setStamps(stroke.stampsBefore);
+    stroke = null;
+  }
+
+  function useStampTool(x, y) {
+    if (paint.kind === "eraser") {
+      if (stroke.stamp >= 0) setStamps(stamps.filter((_, k) => k !== stroke.stamp));
+      else showHint(stamps.length ? "🧽 Touche un tampon pour l'enlever" : "Il n'y a pas de tampon à enlever");
+      return;
+    }
+    const size = (STAMP_SIZES[stampSize] * width) / 850;
+    setStamps([...stamps, { motif: paint.motif, x, y, size, angle: Math.round((Math.random() - 0.5) * 40) / 100 }]);
+  }
 
   canvas.addEventListener("pointerdown", (ev) => {
-    if (!zones || stroke || ev.button > 0) return;
+    if (!zones || ev.button > 0) return;
+    pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    hintEl.hidden = true;
+    if (pointers.size === 2) {
+      cancelStroke();
+      const start = pinchState();
+      pinch = { distance: start.distance, scale: view.scale, anchor: anchorAt(start.x, start.y) };
+    }
+    if (pointers.size > 1 || stroke) return;
     const { x, y } = pixelFromEvent(ev);
     stroke = {
       pointerId: ev.pointerId, x, y, startX: x, startY: y, clientX: ev.clientX, clientY: ev.clientY,
-      changes: [], started: false, detailsOnly: false, mode: "tap",
+      viewX: view.x, viewY: view.y, changes: [], started: false, detailsOnly: false, mode: "tap",
+      stampsBefore: stamps, stamp: isStampTool() ? stampUnder(ev) : -1,
     };
   });
   canvas.addEventListener("pointermove", (ev) => {
+    if (!pointers.has(ev.pointerId)) return;
+    pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pinch) {
+      if (pointers.size < 2) return;
+      const now = pinchState();
+      zoomAround(pinch.anchor, (pinch.scale * now.distance) / pinch.distance, now.x, now.y);
+      return;
+    }
     if (!stroke || ev.pointerId !== stroke.pointerId || stroke.mode === "ignored") return;
     if (stroke.mode === "tap") {
       const dx = Math.abs(ev.clientX - stroke.clientX);
       const dy = Math.abs(ev.clientY - stroke.clientY);
       if (Math.max(dx, dy) < TAP_SLOP) return;
       const sideways = dx > dy || ev.pointerType === "mouse";
-      if (wholeMode || !sideways) {
-        stroke.mode = "ignored";
-        return;
-      }
-      stroke.mode = "paint";
+      if (paint.kind === "stamp" && stroke.stamp >= 0) stroke.mode = "move";
+      else if (view.scale > 1) stroke.mode = "pan";
+      else if (wholeMode || !sideways || isStampTool()) stroke.mode = "ignored";
+      else stroke.mode = "paint";
+      if (stroke.mode === "ignored") return;
       canvas.setPointerCapture(ev.pointerId);
-      paintAt(stroke.startX, stroke.startY);
+      if (stroke.mode === "paint") paintAt(stroke.startX, stroke.startY);
+    }
+    if (stroke.mode === "pan") {
+      setView(view.scale, stroke.viewX + ev.clientX - stroke.clientX, stroke.viewY + ev.clientY - stroke.clientY);
+      return;
     }
     const { x, y } = pixelFromEvent(ev);
+    if (stroke.mode === "move") {
+      const origin = stroke.stampsBefore[stroke.stamp];
+      const moved = {
+        ...origin,
+        x: Math.min(width, Math.max(0, origin.x + x - stroke.startX)),
+        y: Math.min(height, Math.max(0, origin.y + y - stroke.startY)),
+      };
+      setStamps(stroke.stampsBefore.map((stamp, k) => (k === stroke.stamp ? moved : stamp)));
+      return;
+    }
     const length = Math.hypot(x - stroke.x, y - stroke.y);
     if (length < 6) return;
     // points intermédiaires : un geste rapide ne saute aucun détail
@@ -695,11 +878,21 @@ function renderColoriageCanvasGame(container, god) {
     stroke.x = x;
     stroke.y = y;
   });
+  function endPinch() {
+    if (!pinch) return false;
+    if (!pointers.size) pinch = null; // le doigt qui reste posé ne colorie rien
+    if (view.scale < 1.08) setView(1, 0, 0);
+    return true;
+  }
   canvas.addEventListener("pointerup", (ev) => {
-    if (!stroke || ev.pointerId !== stroke.pointerId) return;
-    if (stroke.mode === "tap") paintAt(stroke.startX, stroke.startY);
-    if (stroke.changes.length) {
-      history.push(stroke.changes);
+    pointers.delete(ev.pointerId);
+    if (endPinch() || !stroke || ev.pointerId !== stroke.pointerId) return;
+    if (stroke.mode === "tap") {
+      if (isStampTool()) useStampTool(stroke.startX, stroke.startY);
+      else paintAt(stroke.startX, stroke.startY);
+    }
+    if (stroke.changes.length || stamps !== stroke.stampsBefore) {
+      history.push({ zones: stroke.changes, stamps: stroke.stampsBefore });
       updateSparkles();
       storeDrawing();
     }
@@ -709,47 +902,91 @@ function renderColoriageCanvasGame(container, god) {
   });
   // le navigateur a pris la main pour faire défiler : on ne garde rien
   canvas.addEventListener("pointercancel", (ev) => {
-    if (!stroke || ev.pointerId !== stroke.pointerId) return;
-    stroke.changes.reverse().forEach(([z, previous]) => setZone(z, previous));
-    stroke = null;
+    pointers.delete(ev.pointerId);
+    if (endPinch()) return;
+    if (stroke && ev.pointerId === stroke.pointerId) cancelStroke();
   });
 
   undoBtn.addEventListener("click", () => {
-    const changes = history.pop();
-    if (changes) changes.reverse().forEach(([z, previous]) => setZone(z, previous));
+    const last = history.pop();
     undoBtn.disabled = !history.length;
-    if (changes) {
-      updateSparkles();
-      storeDrawing();
-    }
-  });
-
-  // « Tout effacer » s'annule aussi avec la flèche
-  wrap.querySelector("#col-clear").addEventListener("click", () => {
-    if (!zones) return;
-    const changes = [];
-    fills.forEach((fill, z) => fill && changes.push([z, fill]));
-    if (changes.length) history.push(changes);
-    changes.forEach(([z]) => setZone(z, null));
+    if (!last) return;
+    last.zones.reverse().forEach(([z, previous]) => setZone(z, previous));
+    setStamps(last.stamps);
     updateSparkles();
     storeDrawing();
-    undoBtn.disabled = !history.length;
+  });
+
+  // page blanche ; s'annule aussi avec la flèche
+  function clearDrawing() {
+    if (isBlank()) return;
+    const changes = [];
+    fills.forEach((fill, z) => fill && changes.push([z, fill]));
+    history.push({ zones: changes, stamps });
+    changes.forEach(([z]) => setZone(z, null));
+    setStamps([]);
+    updateSparkles();
+    storeDrawing();
+    undoBtn.disabled = false;
     celebrated = false;
     doneEl.hidden = true;
+    setView(1, 0, 0);
+  }
+  wrap.querySelector("#col-clear").addEventListener("click", () => {
+    if (!zones) return;
+    clearDrawing();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
   saveBtn.addEventListener("click", () => {
     if (!zones) return;
-    flushRender();
-    const picture = document.createElement("canvas");
-    picture.width = width;
-    picture.height = height;
-    const pictureCtx = picture.getContext("2d");
-    pictureCtx.drawImage(canvas, 0, 0);
-    sparkles.drawStill(pictureCtx);
-    col_downloadCanvas(picture, `${god.id}-mini-olympe.png`);
+    col_downloadCanvas(makePicture(width, true), `${god.id}-mini-olympe.png`);
   });
+
+  // « Ma galerie » : range une copie, puis propose la suite
+  archiveBtn.addEventListener("click", async () => {
+    if (!zones) return;
+    if (isBlank()) {
+      showHint("🎨 Colorie d'abord un peu ton dessin");
+      return;
+    }
+    archiveBtn.disabled = true;
+    const thumb = makePicture(360, true).toDataURL("image/jpeg", 0.85);
+    try {
+      const added = await oeuvres_add({
+        godId: god.id,
+        thumb,
+        image: makePicture(width, true).toDataURL("image/jpeg", 0.92),
+        sign: col_hash(JSON.stringify(describeDrawing())),
+      });
+      if (wrap.isConnected) showArchived(thumb, added);
+    } catch (e) {
+      showHint("Oups, le dessin n'a pas pu être rangé");
+    }
+    archiveBtn.disabled = false;
+  });
+
+  function showArchived(thumb, added) {
+    const sheet = document.createElement("div");
+    sheet.className = "archive-veil";
+    sheet.innerHTML = `
+      <div class="archive-card" role="dialog" aria-modal="true" aria-labelledby="archive-title">
+        <div class="oeuvre-frame"><img src="${thumb}" alt=""></div>
+        <h2 id="archive-title">${added ? "Accroché dans ta galerie !" : "Il est déjà dans ta galerie"}</h2>
+        <button type="button" class="btn btn-primary" data-next="continue">🎨 Continuer ce dessin</button>
+        <button type="button" class="btn btn-ghost" data-next="blank">📄 Nouvelle page blanche</button>
+        <a class="btn btn-ghost" href="#/mes-dessins">🖼️ Voir ma galerie</a>
+      </div>`;
+    sheet.addEventListener("click", (ev) => {
+      const button = ev.target.closest("[data-next]");
+      if (!button && ev.target !== sheet) return;
+      if (button && button.dataset.next === "blank") clearDrawing();
+      sheet.remove();
+    });
+    wrap.appendChild(sheet);
+    sheet.querySelector(".btn").focus({ preventScroll: true });
+    if (added) confettiBurst();
+  }
 
   function coloredShare() {
     let colored = 0;

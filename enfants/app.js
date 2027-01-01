@@ -88,6 +88,10 @@ function router() {
         renderColoriagePicker(screenEl);
       }
       break;
+    case "mes-dessins":
+      setHeader("Ma galerie", true);
+      renderOeuvres(screenEl, param);
+      break;
     case "objets":
       setHeader("Objets cachés", true);
       renderObjetsGame(screenEl);
