@@ -181,11 +181,60 @@ function zones_build(luma, width, height) {
     if (!ids.has(root)) ids.set(root, ids.size);
     zoneOf[i] = ids.get(root);
   }
-  const start = new Int32Array(ids.size + 1);
+  return zones_index(zoneOf, ids.size);
+}
+
+// Range les pixels par zone : ceux de la zone z sont pixels[start[z]..start[z + 1]].
+function zones_index(zoneOf, count) {
+  const size = zoneOf.length;
+  const start = new Int32Array(count + 1);
   for (let i = 0; i < size; i++) start[zoneOf[i] + 1]++;
-  for (let z = 0; z < ids.size; z++) start[z + 1] += start[z];
+  for (let z = 0; z < count; z++) start[z + 1] += start[z];
   const cursor = start.slice();
   const pixels = new Int32Array(size);
   for (let i = 0; i < size; i++) pixels[cursor[zoneOf[i]]++] = i;
-  return { count: ids.size, zoneOf, start, pixels };
+  return { count, zoneOf, start, pixels };
+}
+
+// Découpe de nouvelles zones à la main : chaque polygone [x, y, x, y...] devient
+// une zone (yeux, petits morceaux de visage dont le contour est trop ouvert).
+// Renvoie les zones mises à jour ; les nouvelles sont numérotées à la suite.
+function zones_cut(zones, polygons, width, height) {
+  polygons.forEach((p, k) => {
+    for (let y = 0; y < height; y++) {
+      const crossings = [];
+      for (let a = 0; a < p.length; a += 2) {
+        const b = (a + 2) % p.length;
+        const [x1, y1, x2, y2] = [p[a], p[a + 1], p[b], p[b + 1]];
+        if (y1 <= y !== y2 <= y) crossings.push(x1 + ((y - y1) / (y2 - y1)) * (x2 - x1));
+      }
+      crossings.sort((m, n) => m - n);
+      for (let c = 0; c + 1 < crossings.length; c += 2) {
+        for (let x = Math.max(0, Math.ceil(crossings[c])); x <= Math.min(width - 1, crossings[c + 1]); x++) {
+          zones.zoneOf[y * width + x] = zones.count + k;
+        }
+      }
+    }
+  });
+  return zones_index(zones.zoneOf, zones.count + polygons.length);
+}
+
+// Ajoute un trait noir au dessin : courbe [x départ, y départ, x contrôle,
+// y contrôle, x fin, y fin], dessinée dans la luminosité des pixels.
+function zones_drawCurve(luma, width, height, [x0, y0, cx, cy, x1, y1], thickness) {
+  const r = thickness / 2;
+  for (let s = 0; s <= 400; s++) {
+    const t = s / 400;
+    const px = (1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * cx + t * t * x1;
+    const py = (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * cy + t * t * y1;
+    for (let y = Math.floor(py - r - 1); y <= py + r + 1; y++) {
+      for (let x = Math.floor(px - r - 1); x <= px + r + 1; x++) {
+        if (x < 0 || y < 0 || x >= width || y >= height) continue;
+        const edge = Math.hypot(x - px, y - py) - r; // < 0 : dans le trait
+        const value = Math.round(255 * Math.min(1, Math.max(0, edge + 0.5)));
+        const i = y * width + x;
+        if (value < luma[i]) luma[i] = value;
+      }
+    }
+  }
 }

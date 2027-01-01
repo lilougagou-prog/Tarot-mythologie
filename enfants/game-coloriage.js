@@ -272,6 +272,7 @@ function renderColoriageCanvasGame(container, god) {
   let ctx, width, height, zones, ink, relief, softRelief, frame, edges;
   let colors; // couleur RVB de chaque pixel, avant relief et encre
   let fills = []; // remplissage de chaque zone { paint, box, glitter, key }, ou null
+  let eyes = new Set(); // zones des yeux, blanches en « Grandes zones »
   let groupOf; // zone -> zones à colorier avec elle (groupes.js)
   let materialOf; // matière de chaque zone (MATERIALS dans peintures.js)
   let isSkin; // zones de peau, à maquiller (visages.js)
@@ -336,13 +337,21 @@ function renderColoriageCanvasGame(container, god) {
     ink = new Float32Array(size);
     for (let i = 0, o = 0; i < size; i++, o += 4) {
       luma[i] = frame.data[o] * 0.299 + frame.data[o + 1] * 0.587 + frame.data[o + 2] * 0.114;
-      ink[i] = Math.min(1, luma[i] / COL_PAPER_WHITE);
     }
+    (COLORING_CURVES[god.id] || []).forEach((curve) => {
+      zones_drawCurve(luma, width, height, curve.map((v) => v * scale), 2.6 * scale);
+    });
+    for (let i = 0; i < size; i++) ink[i] = Math.min(1, luma[i] / COL_PAPER_WHITE);
     relief = buildRelief(luma, width, height, 30, 4);
     softRelief = buildRelief(luma, width, height, 46, 9);
     (COLORING_SEAMS[god.id] || []).forEach((seam) => drawSeam(luma, seam.map((v) => v * scale)));
 
     zones = zones_build(luma, width, height);
+    const cuts = COLORING_CUTS[god.id] || { peau: [], yeux: [] };
+    const firstCut = zones.count;
+    zones = zones_cut(zones, [...cuts.peau, ...cuts.yeux].map((p) => p.map((v) => v * scale)), width, height);
+    const extraSkin = cuts.peau.map((_, k) => firstCut + k);
+    eyes = new Set(cuts.yeux.map((_, k) => firstCut + cuts.peau.length + k));
     fills = new Array(zones.count).fill(null);
     colors = new Uint8ClampedArray(size * 3).fill(255);
     dirty = new Uint8Array(zones.count).fill(1);
@@ -350,7 +359,7 @@ function renderColoriageCanvasGame(container, god) {
     isSkin = new Uint8Array(zones.count);
     makeup = buildMakeup(COLORING_FACES[god.id], scale, width, height);
     edges = findEdges();
-    groupOf = regionMap ? buildRegionGroups(regionMap) : buildGroups(scale);
+    groupOf = regionMap ? buildRegionGroups(regionMap) : buildGroups(scale, extraSkin);
     sparkles.resize(width, height);
     restoreDrawing();
     renderQueued = true;
@@ -361,7 +370,7 @@ function renderColoriageCanvasGame(container, god) {
     stage.hidden = false;
   }
 
-  function buildGroups(scale) {
+  function buildGroups(scale, extraSkin) {
     const result = new Array(zones.count);
     Object.entries(COLORING_GROUPS[god.id] || {}).forEach(([name, points]) => {
       const members = new Set();
@@ -370,7 +379,10 @@ function renderColoriageCanvasGame(container, god) {
         const y = Math.min(height - 1, Math.round(points[k + 1] * scale));
         members.add(zones.zoneOf[y * width + x]);
       }
-      const list = [...members].filter((z) => !result[z]);
+      if (name === "peau") extraSkin.forEach((z) => members.add(z));
+      const list = [...members].filter((z) => !result[z] && !eyes.has(z));
+      // toucher un œil en « Grandes zones » colorie la peau, pas l'œil
+      if (name === "peau") eyes.forEach((z) => (result[z] = list));
       list.forEach((z) => {
         result[z] = list;
         materialOf[z] = MATERIALS[GROUP_MATERIALS[name] || "objet"];

@@ -31,7 +31,7 @@ La fin de `styles.css` adapte tous les écrans à l'iPad, en portrait et en pays
 - `progress.js` — progression (`localStorage`) et animation de confettis
 - `app.js` — routeur (hash-based), écran d'accueil, galerie des dieux, fiche détaillée
 - `zones.js` — découpage d'un dessin au trait en zones à colorier
-- `groupes.js` — grandes zones de chaque illustration (sans entrée ici, un nouveau dessin se colorie zone par zone)
+- `groupes.js` — grandes zones de chaque illustration, morceaux découpés à la main (`COLORING_CUTS` : yeux, bords de visage) et traits ajoutés (`COLORING_CURVES`) (sans entrée ici, un nouveau dessin se colorie zone par zone)
 - `visages.js` — position des joues et des lèvres de chaque illustration
 - `peintures.js` — couleurs, motifs, dégradés, paillettes et relief du coloriage
 - `game-coloriage.js`, `game-objets.js`, `game-labyrinthe.js`, `game-memo.js`, `game-attributs.js` — un fichier par mini-jeu
