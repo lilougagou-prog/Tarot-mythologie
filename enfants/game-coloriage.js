@@ -45,6 +45,12 @@ const COLORING_SEAMS = {
     [668, 406, 656, 408], // montagne / marteau
     [629, 530, 639, 570], // marteau / colline
     [598, 592, 538, 584], // colline / manche du marteau
+    [276, 276, 280, 290], // bretelle / poitrine
+  ],
+  hecate: [
+    [132, 167, 135, 174], // contour de la grande flamme
+    [64, 309, 68, 319],
+    [59, 408, 51, 413],
   ],
 };
 
@@ -275,6 +281,8 @@ function renderColoriageImageGame(container, god) {
   let history = []; // un élément par geste : [[zone, couleur précédente], ...]
   let stroke = null; // geste en cours
   let renderQueued = false;
+  let groupOf; // zone -> toutes les zones à colorier avec elle (groupes.js)
+  let wholeMode = true; // « Grandes zones » (true) ou « Détails » (false)
 
   const wrap = col_buildShell(
     container,
@@ -282,6 +290,10 @@ function renderColoriageImageGame(container, god) {
     `<div class="coloring-svg-wrap coloring-canvas-wrap">
       <p class="coloring-loading" id="col-loading">Chargement du dessin…</p>
       <canvas class="coloring-canvas" id="col-canvas" hidden></canvas>
+    </div>
+    <div class="coloring-modes" role="group" aria-label="Façon de colorier">
+      <button type="button" class="coloring-mode" data-mode="whole" aria-pressed="true">🪄 Grandes zones</button>
+      <button type="button" class="coloring-mode" data-mode="detail" aria-pressed="false">🔍 Détails</button>
     </div>`
   );
   selectedColor = col_buildPalette(wrap, (c) => (selectedColor = c));
@@ -290,6 +302,13 @@ function renderColoriageImageGame(container, god) {
   const loadingEl = wrap.querySelector("#col-loading");
   const doneEl = wrap.querySelector("#col-done");
   const undoBtn = wrap.querySelector("#col-undo");
+  const modeBtns = wrap.querySelectorAll(".coloring-mode");
+  modeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      wholeMode = btn.dataset.mode === "whole";
+      modeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    });
+  });
 
   const img = new Image();
   img.onload = () => {
@@ -317,6 +336,7 @@ function renderColoriageImageGame(container, god) {
     zoneColors = new Array(zones.count).fill(null);
     zoneRgb = new Uint8Array(zones.count * 3).fill(255);
     edges = findEdges();
+    groupOf = buildGroups(scale);
     for (let z = 0; z < zones.count; z++) paintZonePixels(z);
     ctx.putImageData(frame, 0, 0);
     loadingEl.hidden = true;
@@ -326,6 +346,21 @@ function renderColoriageImageGame(container, god) {
     loadingEl.textContent = "Impossible de charger le dessin. Réessaie plus tard.";
   };
   img.src = COLORING_IMAGES[god.id];
+
+  function buildGroups(scale) {
+    const result = new Array(zones.count);
+    Object.values(COLORING_GROUPS[god.id] || {}).forEach((points) => {
+      const members = new Set();
+      for (let k = 0; k < points.length; k += 2) {
+        const x = Math.min(width - 1, Math.round(points[k] * scale));
+        const y = Math.min(height - 1, Math.round(points[k + 1] * scale));
+        members.add(zones.zoneOf[y * width + x]);
+      }
+      const list = [...members].filter((z) => !result[z]);
+      list.forEach((z) => (result[z] = list));
+    });
+    return result;
+  }
 
   // trace un trait de 3 px dans la carte de découpage seulement (jamais affiché)
   function drawSeam(luma, [x1, y1, x2, y2]) {
@@ -426,13 +461,17 @@ function renderColoriageImageGame(container, god) {
     } else if (stroke.detailsOnly && zoneShare(z) > COL_DRAG_MAX_SHARE) {
       return;
     }
-    if (zoneColors[z] === selectedColor) return;
-    stroke.changes.push([z, zoneColors[z]]);
-    setZone(z, selectedColor);
+    const targets = (wholeMode && groupOf[z]) || [z];
+    targets.forEach((t) => {
+      if (zoneColors[t] === selectedColor) return;
+      stroke.changes.push([t, zoneColors[t]]);
+      setZone(t, selectedColor);
+    });
   }
 
-  // Un tapotement colorie une zone ; en glissant, on colorie d'affilée toutes
-  // les zones traversées (pratique pour les épis, les mèches, les feuilles...).
+  // « Grandes zones » : un tapotement colorie tout le groupe (robe, peau...).
+  // « Détails » : il colorie une seule zone, et en glissant on colorie d'affilée
+  // toutes les zones traversées (épis, mèches, feuilles...).
   const pixelFromEvent = (ev) => {
     const rect = canvas.getBoundingClientRect();
     return {
@@ -449,7 +488,7 @@ function renderColoriageImageGame(container, god) {
     paintAt(x, y);
   });
   canvas.addEventListener("pointermove", (ev) => {
-    if (!stroke || ev.pointerId !== stroke.pointerId) return;
+    if (wholeMode || !stroke || ev.pointerId !== stroke.pointerId) return;
     const { x, y } = pixelFromEvent(ev);
     const length = Math.hypot(x - stroke.x, y - stroke.y);
     if (length < 6) return;

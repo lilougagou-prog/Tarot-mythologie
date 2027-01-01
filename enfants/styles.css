@@ -314,6 +314,28 @@ main.screen { padding: 4px 16px 24px; }
 .coloring-loading { color: #868e96; font-weight: 700; padding: 40px 0; text-align: center; }
 .coloring-canvas { width: 100%; height: auto; display: block; border-radius: 12px; cursor: pointer; touch-action: none; }
 
+.coloring-modes {
+  display: flex;
+  gap: 4px;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  padding: 4px;
+  margin-bottom: 18px;
+}
+.coloring-mode {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.coloring-mode[aria-pressed="true"] { background: #3b5bdb; color: #fff; }
+
 .coloriage-toolbar {
   background: #fff;
   border-radius: var(--radius);
