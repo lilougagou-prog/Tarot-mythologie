@@ -1029,53 +1029,65 @@ main.screen { padding: 4px 16px 24px; }
 }
 
 /* ---------- retrouve les attributs -------------------------------------------- */
-.attr-toolbar { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-.attr-round-label { text-align: center; font-weight: 700; color: var(--primary-dark); background: #fff; box-shadow: var(--shadow); border-radius: 999px; padding: 8px 16px; }
-.attr-section-label { text-align: center; font-weight: 700; color: #868e96; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; margin: 4px 0 8px; }
+.attr-toolbar { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px; }
+.attr-toolbar .maze-levels { margin-bottom: 0; gap: 6px; }
+.attr-toolbar .level-btn { padding-left: 12px; padding-right: 12px; }
+.attr-stars { flex: none; padding: 6px 10px; font-size: 0.85rem; border-radius: 999px; background: #fff; box-shadow: var(--shadow); white-space: nowrap; }
+.attr-stars .lost { filter: grayscale(1); opacity: 0.35; }
+/* consigne, indice ou bravo : toujours deux lignes, pour que rien ne saute */
+.attr-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0 0 8px;
+  padding: 4px 12px;
+  border-radius: 14px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  color: #495057;
+}
+.attr-message[data-tone="hint"] { background: #fff3bf; color: #6b4a00; }
+.attr-message[data-tone="good"] { background: #d3f9d8; color: #2b7a35; }
 .attr-cards, .attr-gods {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: 9px;
+  margin-bottom: 12px;
 }
 .attr-card {
-  background: #f8f4ea;
-  border: 3px solid #dee2e6;
+  background: #f8f0e0;
+  border: 3px solid #e4dcc8;
   border-radius: 14px;
   box-shadow: var(--shadow);
-  padding: 6px;
+  padding: 4px;
   cursor: pointer;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 4 / 2.7;
 }
 .attr-card img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.attr-card.selected { outline: 4px solid #2b2b3a; transform: scale(1.05); }
+.attr-card.selected { outline: 4px solid var(--primary); transform: scale(1.05); }
 .attr-card.matched { opacity: 0.35; cursor: default; }
+.attr-card.decoy { opacity: 0.55; filter: grayscale(1); cursor: default; }
 .attr-god-card {
-  background: #dbe4ff;
-  border: none;
-  border-radius: 14px;
-  box-shadow: var(--shadow);
+  display: block;
   padding: 0;
-  cursor: pointer;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
   overflow: hidden;
-  aspect-ratio: 3 / 4;
-  position: relative;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
 }
-.attr-god-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.attr-god-card span {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 4px 2px 3px;
-  background: linear-gradient(0deg, rgba(0, 0, 0, 0.65), transparent);
-  color: #fff;
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-align: center;
-}
-.attr-god-card.matched { background: #d3f9d8; opacity: 0.7; }
-.attr-god-card.matched img { opacity: 0.6; }
+/* le portrait est cadré sur le visage : l'attribut du dieu reste hors champ */
+.attr-face { position: relative; display: block; aspect-ratio: 1; overflow: hidden; background: #dbe4ff; }
+.attr-face img { position: absolute; display: block; height: auto; max-width: none; }
+.attr-god-name { display: block; padding: 3px 2px 4px; font-size: 0.82rem; font-weight: 700; text-align: center; white-space: nowrap; }
+.attr-god-card.matched { background: #d3f9d8; cursor: default; }
+.attr-god-card.matched .attr-face img { opacity: 0.65; }
 .attr-god-card.shake { animation: shake 0.4s; }
 .attr-god-card.nudge { animation: nudge 0.4s; }
 @keyframes shake {
@@ -1120,7 +1132,7 @@ main.screen { padding: 4px 16px 24px; }
   .memo-grid, .memo-grid-8 { --cols: 4; --rows: 3; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); max-width: calc((100vh - 230px) * 0.75 * var(--cols) / var(--rows)); margin-left: auto; margin-right: auto; }
   .memo-grid-8 { --rows: 4; }
 
-  .attr-cards, .attr-gods { max-width: min(600px, (100vh - 300px) * 0.68); margin-left: auto; margin-right: auto; }
+  .attr-cards, .attr-gods { max-width: min(560px, (100vh - 330px) * 0.66); margin-left: auto; margin-right: auto; }
 
   .color-palette { height: 104px; }
   .color-swatch { max-width: 84px; height: 44px; }
@@ -1171,9 +1183,8 @@ main.screen { padding: 4px 16px 24px; }
   /* attributs à gauche, dieux à droite */
   .attr-screen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; align-items: start; }
   .attr-screen > * { grid-column: 1 / -1; }
-  .attr-toolbar + .attr-section-label, .attr-screen > .attr-cards { grid-column: 1; }
-  .attr-cards + .attr-section-label, .attr-screen > .attr-gods { grid-column: 2; }
-  .attr-toolbar + .attr-section-label, .attr-cards + .attr-section-label { grid-row: 3; }
+  .attr-screen > .attr-cards { grid-column: 1; }
+  .attr-screen > .attr-gods { grid-column: 2; }
   .attr-screen > .attr-cards, .attr-screen > .attr-gods { grid-row: 4; width: 100%; max-width: calc((100vh - 260px) * 1.1); }
 }
 

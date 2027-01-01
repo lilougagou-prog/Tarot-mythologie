@@ -105,7 +105,7 @@ function router() {
       renderMemoGame(screenEl);
       break;
     case "attributs":
-      setHeader("Retrouve les attributs", true);
+      setHeader("Les attributs", true);
       renderAttributsGame(screenEl);
       break;
     default:
