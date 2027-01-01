@@ -2,7 +2,7 @@
 // c'est ce qui rend le service worker "différent" aux yeux du navigateur et
 // déclenche la mise à jour (sinon le fetch de app.js reste servi depuis
 // l'ancien cache indéfiniment, même après un nouveau déploiement).
-const CACHE = "mini-olympe-v54";
+const CACHE = "mini-olympe-v55";
 const ASSETS = [
   "./",
   "./index.html",
@@ -103,18 +103,6 @@ const ASSETS = [
   "./assets/objets/magiciennes.jpg",
   "./assets/objets/hypnos.jpg",
   "./assets/objets/hesperides.jpg",
-  "./assets/memo/zeus.jpg",
-  "./assets/memo/hera.jpg",
-  "./assets/memo/poseidon.jpg",
-  "./assets/memo/athena.jpg",
-  "./assets/memo/apollon.jpg",
-  "./assets/memo/artemis.jpg",
-  "./assets/memo/ares.jpg",
-  "./assets/memo/aphrodite.jpg",
-  "./assets/memo/hermes.jpg",
-  "./assets/memo/dionysos.jpg",
-  "./assets/memo/hestia.jpg",
-  "./assets/memo/demeter.jpg",
   "./assets/memo/zeus-attr.jpg",
   "./assets/memo/hera-attr.jpg",
   "./assets/memo/poseidon-attr.jpg",
@@ -127,18 +115,10 @@ const ASSETS = [
   "./assets/memo/dionysos-attr.jpg",
   "./assets/memo/hestia-attr.jpg",
   "./assets/memo/demeter-attr.jpg",
-  "./assets/memo/hades.jpg",
-  "./assets/memo/persephone.jpg",
-  "./assets/memo/heracles.jpg",
-  "./assets/memo/hephaistos.jpg",
   "./assets/memo/hades-attr.jpg",
   "./assets/memo/persephone-attr.jpg",
   "./assets/memo/heracles-attr.jpg",
   "./assets/memo/hephaistos-attr.jpg",
-  "./assets/memo/circe.jpg",
-  "./assets/memo/hygie.jpg",
-  "./assets/memo/hecate.jpg",
-  "./assets/memo/iris.jpg",
   "./assets/memo/circe-attr.jpg",
   "./assets/memo/hygie-attr.jpg",
   "./assets/memo/hecate-attr.jpg",

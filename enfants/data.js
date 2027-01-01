@@ -472,31 +472,7 @@ function shuffleArray(arr) {
   return [...arr].sort(() => Math.random() - 0.5);
 }
 
-// Portraits et cartes-attributs illustrés (Mémo, galerie, fiches, Retrouve
-// les attributs). Les dieux ajoutés ensuite n'ont qu'un portrait de galerie.
-const PORTRAIT_IMAGES = {
-  zeus: "assets/memo/zeus.jpg",
-  hera: "assets/memo/hera.jpg",
-  poseidon: "assets/memo/poseidon.jpg",
-  athena: "assets/memo/athena.jpg",
-  apollon: "assets/memo/apollon.jpg",
-  artemis: "assets/memo/artemis.jpg",
-  ares: "assets/memo/ares.jpg",
-  aphrodite: "assets/memo/aphrodite.jpg",
-  hermes: "assets/memo/hermes.jpg",
-  dionysos: "assets/memo/dionysos.jpg",
-  hestia: "assets/memo/hestia.jpg",
-  demeter: "assets/memo/demeter.jpg",
-  hades: "assets/memo/hades.jpg",
-  persephone: "assets/memo/persephone.jpg",
-  heracles: "assets/memo/heracles.jpg",
-  hephaistos: "assets/memo/hephaistos.jpg",
-  circe: "assets/memo/circe.jpg",
-  hygie: "assets/memo/hygie.jpg",
-  hecate: "assets/memo/hecate.jpg",
-  iris: "assets/memo/iris.jpg",
-};
-
+// Cartes-attributs illustrées (Retrouve les attributs)
 const ATTRIBUTE_IMAGES = {
   zeus: "assets/memo/zeus-attr.jpg",
   hera: "assets/memo/hera-attr.jpg",
@@ -520,9 +496,7 @@ const ATTRIBUTE_IMAGES = {
   iris: "assets/memo/iris-attr.jpg",
 };
 
-// Portraits de la galerie et des fiches (assets/galerie/), prioritaires sur
-// PORTRAIT_IMAGES. Le mémo garde PORTRAIT_IMAGES, et le mémo
-// se sert d'ici pour les dieux qui n'ont pas d'autre portrait.
+// Portraits de tous les personnages : galerie, fiches, arbre de famille, mémo.
 const GALLERY_IMAGES = {
   zeus: "assets/galerie/zeus.jpg",
   poseidon: "assets/galerie/poseidon.jpg",
@@ -559,7 +533,7 @@ const GALLERY_IMAGES = {
   graces: "assets/galerie/graces.jpg",
   andromede: "assets/galerie/andromede.jpg",
 };
-const galleryPortrait = (id) => GALLERY_IMAGES[id] || PORTRAIT_IMAGES[id];
+const galleryPortrait = (id) => GALLERY_IMAGES[id];
 // seconds portraits, montrés à côté du premier sur la fiche
 const EXTRA_PORTRAITS = { iris: ["iris2"], selene: ["selene2"] };
 
