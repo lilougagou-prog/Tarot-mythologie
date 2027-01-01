@@ -160,66 +160,71 @@ function col_loadImage(src) {
   });
 }
 
-// --- coquille : entête + dessin + boîte à peintures ------------------------
+// --- coquille -------------------------------------------------------------
+// Le premier écran contient tout : dessin + boîte à peintures (styles.css,
+// « .coloring-first »). Annuler et Enregistrer sont dans la barre du haut.
+// « Tout effacer » est volontairement à part, plus bas, en rouge.
 function col_buildShell(container, god) {
+  const topbar = document.querySelector(".topbar");
+  const actions = document.createElement("div");
+  actions.className = "coloring-actions";
+  actions.innerHTML = `
+    <button type="button" class="icon-btn" id="col-undo" aria-label="Annuler le dernier coloriage" disabled>
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 4 10l5 5"/><path d="M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/></svg>
+    </button>
+    <button type="button" class="icon-btn" id="col-save" aria-label="Enregistrer le dessin">💾</button>
+  `;
+  topbar.appendChild(actions);
+  document.body.classList.add("is-coloring");
+  window.__cleanupScreen = () => {
+    actions.remove();
+    document.body.classList.remove("is-coloring");
+  };
+
   const wrap = document.createElement("section");
   wrap.className = "coloriage-screen";
   wrap.innerHTML = `
-    <div class="coloriage-heading">
-      <div>${renderSymbolBadge(god.symbol, "coloriage-mini-badge")}</div>
-      <div>
-        <div class="coloriage-name">${god.name}</div>
-        <div class="coloriage-sub">${god.symbolName}</div>
+    <div class="coloring-first">
+      <div class="coloring-area">
+        <p class="coloring-loading" id="col-loading">Chargement du dessin…</p>
+        <div class="coloring-stage" id="col-stage" hidden>
+          <canvas class="coloring-canvas" id="col-canvas"></canvas>
+          <canvas class="coloring-sparkles" id="col-sparkles" aria-hidden="true"></canvas>
+        </div>
+        <div class="coloriage-done-msg" id="col-done" role="status" hidden>🎉 Bravo, tu as colorié ${god.name} ! 🎉</div>
+      </div>
+      <div class="paint-dock">
+        <div class="paint-tabs" role="group" aria-label="Sorte de peinture">
+          <button type="button" data-tab="flat" aria-pressed="true">Couleurs</button>
+          <button type="button" data-tab="pattern" aria-pressed="false">Motifs</button>
+          <button type="button" data-tab="gradient" aria-pressed="false">Dégradés</button>
+        </div>
+        <div class="color-palette" role="group" aria-label="Peintures"></div>
+        <div class="paint-options">
+          <div class="coloring-switch" role="group" aria-label="Façon de colorier">
+            <button type="button" data-mode="whole" aria-pressed="true">Grandes zones</button>
+            <button type="button" data-mode="detail" aria-pressed="false">Détails</button>
+          </div>
+          <button type="button" class="paint-effect" id="col-glitter" aria-label="Paillettes" aria-pressed="false">✨</button>
+          <button type="button" class="paint-effect" id="col-relief" aria-label="Relief" aria-pressed="true">🫧</button>
+        </div>
       </div>
     </div>
-    <div class="coloring-svg-wrap coloring-canvas-wrap">
-      <p class="coloring-loading" id="col-loading">Chargement du dessin…</p>
-      <div class="coloring-stage" id="col-stage" hidden>
-        <canvas class="coloring-canvas" id="col-canvas"></canvas>
-        <canvas class="coloring-sparkles" id="col-sparkles" aria-hidden="true"></canvas>
-      </div>
-    </div>
-    <div class="coloring-switch" role="group" aria-label="Façon de colorier">
-      <button type="button" data-mode="whole" aria-pressed="true">🪄 Grandes zones</button>
-      <button type="button" data-mode="detail" aria-pressed="false">🔍 Détails</button>
-    </div>
-    <div class="coloriage-toolbar">
-      <div class="paint-tabs" role="group" aria-label="Sorte de peinture">
-        <button type="button" data-tab="flat" aria-pressed="true">Couleurs</button>
-        <button type="button" data-tab="pattern" aria-pressed="false">Motifs</button>
-        <button type="button" data-tab="gradient" aria-pressed="false">Dégradés</button>
-      </div>
-      <div class="color-palette" role="group" aria-label="Peintures"></div>
-      <p class="paint-name" id="col-paint-name" aria-live="polite"></p>
-      <div class="paint-effects">
-        <button type="button" id="col-glitter" aria-pressed="false">✨ Paillettes</button>
-        <button type="button" id="col-relief" aria-pressed="true">🫧 Relief</button>
-      </div>
-      <div class="coloriage-buttons">
-        <button type="button" class="btn btn-ghost" id="col-undo" disabled>↶ Annuler</button>
-        <button type="button" class="btn btn-ghost" id="col-clear">↺ Effacer</button>
-        <button type="button" class="btn btn-primary" id="col-save">💾 Enregistrer</button>
-      </div>
-    </div>
-    <div class="coloriage-done-msg" id="col-done" hidden>
-      🎉 Bravo, tu as colorié ${god.name} ! 🎉
-    </div>
+    <button type="button" class="btn coloring-erase" id="col-clear">🗑️ Tout effacer</button>
   `;
   container.appendChild(wrap);
-  return wrap;
+  return { wrap, undoBtn: actions.querySelector("#col-undo"), saveBtn: actions.querySelector("#col-save") };
 }
 
 // Affiche les trois familles de peintures ; onSelect reçoit la peinture choisie.
 function col_buildPalette(wrap, god, onSelect) {
   const paletteEl = wrap.querySelector(".color-palette");
-  const nameEl = wrap.querySelector("#col-paint-name");
   const tabs = wrap.querySelectorAll(".paint-tabs button");
   const families = { flat: FLAT_PAINTS, pattern: godPatterns(god.id), gradient: GRADIENT_PAINTS };
   let selected = FLAT_PAINTS[0];
 
   const select = (paint) => {
     selected = paint;
-    nameEl.textContent = paint.name;
     paletteEl.querySelectorAll(".color-swatch").forEach((sw) => {
       const on = sw.dataset.paint === paint.id;
       sw.classList.toggle("selected", on);
@@ -241,6 +246,7 @@ function col_buildPalette(wrap, god, onSelect) {
       sw.addEventListener("click", () => select(paint));
       paletteEl.appendChild(sw);
     });
+    paletteEl.scrollLeft = 0;
     select(families[family].find((paint) => paint.id === selected.id) || families[family][0]);
   };
   tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
@@ -268,13 +274,12 @@ function renderColoriageCanvasGame(container, god) {
   let stroke = null; // geste en cours
   let renderQueued = false;
 
-  const wrap = col_buildShell(container, god);
+  const { wrap, undoBtn, saveBtn } = col_buildShell(container, god);
   col_buildPalette(wrap, god, (chosen) => (paint = chosen));
 
   const canvas = wrap.querySelector("#col-canvas");
   const loadingEl = wrap.querySelector("#col-loading");
   const doneEl = wrap.querySelector("#col-done");
-  const undoBtn = wrap.querySelector("#col-undo");
   const sparkles = col_createSparkles(wrap.querySelector("#col-sparkles"));
 
   const modeBtns = wrap.querySelectorAll(".coloring-switch button");
@@ -342,7 +347,9 @@ function renderColoriageCanvasGame(container, god) {
     renderQueued = true;
     flushRender();
     loadingEl.hidden = true;
-    wrap.querySelector("#col-stage").hidden = false;
+    const stage = wrap.querySelector("#col-stage");
+    stage.style.setProperty("--ratio", width / height);
+    stage.hidden = false;
   }
 
   function buildGroups(scale) {
@@ -633,17 +640,21 @@ function renderColoriageCanvasGame(container, god) {
     if (changes) updateSparkles();
   });
 
+  // « Tout effacer » s'annule aussi avec la flèche
   wrap.querySelector("#col-clear").addEventListener("click", () => {
     if (!zones) return;
-    for (let z = 0; z < zones.count; z++) if (fills[z]) setZone(z, null);
+    const changes = [];
+    fills.forEach((fill, z) => fill && changes.push([z, fill]));
+    if (changes.length) history.push(changes);
+    changes.forEach(([z]) => setZone(z, null));
     updateSparkles();
-    history = [];
-    undoBtn.disabled = true;
+    undoBtn.disabled = !history.length;
     celebrated = false;
     doneEl.hidden = true;
+    window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
-  wrap.querySelector("#col-save").addEventListener("click", () => {
+  saveBtn.addEventListener("click", () => {
     if (!zones) return;
     flushRender();
     const picture = document.createElement("canvas");
@@ -668,6 +679,7 @@ function renderColoriageCanvasGame(container, god) {
     markColored(god.id);
     confettiBurst();
     doneEl.hidden = false;
+    setTimeout(() => (doneEl.hidden = true), 5000);
   }
 }
 

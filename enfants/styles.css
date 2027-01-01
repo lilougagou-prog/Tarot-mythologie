@@ -292,104 +292,153 @@ main.screen { padding: 4px 16px 24px; }
 .fiche-nav-mid { flex: 0.8; background: #eef2ff; }
 
 /* ---------- coloriage ------------------------------------------------------ */
-.coloriage-heading { display: flex; align-items: center; gap: 10px; justify-content: center; margin-bottom: 10px; }
-.coloriage-mini-badge { width: 40px; height: 40px; color: var(--ink); }
-.coloriage-mini-badge svg { width: 100%; height: 100%; }
-.coloriage-name { font-weight: 700; font-size: 1.2rem; text-align: left; }
-.coloriage-sub { font-size: 0.8rem; color: #868e96; text-align: left; }
+/* Écran de coloriage : dessin + peintures tiennent dans un seul écran. */
+.is-coloring { --topbar: 56px; }
+.is-coloring #app { padding-bottom: 0; }
+.is-coloring .topbar { height: var(--topbar); padding: 6px 12px; background: #eef2ff; }
+.is-coloring .eyebrow, .is-coloring #homeBtn { display: none; }
+.is-coloring #pageTitle { font-size: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.is-coloring .titlewrap { min-width: 0; text-align: left; }
+.is-coloring main.screen { padding: 0 8px; }
+.coloring-actions { display: flex; gap: 10px; }
+.icon-btn:disabled { opacity: 0.4; cursor: default; }
 
-.coloring-svg-wrap {
-  background: #fff;
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 10px;
-  margin-bottom: 14px;
+.coloring-first {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: calc(100vh - var(--topbar));
+  height: calc(100dvh - var(--topbar));
+  min-height: 420px;
 }
-.coloring-svg { width: 100%; height: auto; display: block; }
-.coloring-svg .region { fill: #ffffff; stroke: #2b2b2b; stroke-width: 3; cursor: pointer; }
-.coloring-svg .region:hover { filter: brightness(0.97); }
-.coloring-svg .static-ring { pointer-events: none; }
-
-.coloring-canvas-wrap { min-height: 200px; display: flex; align-items: center; justify-content: center; }
-.coloring-loading { color: #868e96; font-weight: 700; padding: 40px 0; text-align: center; }
-.coloring-canvas { width: 100%; height: auto; display: block; border-radius: 12px; cursor: pointer; touch-action: pan-y; }
-
-.coloring-stage { position: relative; width: 100%; }
-.coloring-sparkles { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 12px; pointer-events: none; }
-
-.coloring-switch, .paint-tabs { display: flex; gap: 4px; border-radius: 999px; padding: 4px; }
-.coloring-switch { background: #fff; box-shadow: var(--shadow); margin-bottom: 18px; }
-.paint-tabs { background: #eef2ff; width: 100%; }
-.coloring-switch button, .paint-tabs button {
+.coloring-area {
+  position: relative;
   flex: 1;
-  min-height: 44px;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+.coloring-loading { color: #868e96; font-weight: 700; text-align: center; }
+/* le plus grand dessin possible dans la place disponible */
+.coloring-stage {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--ratio, 0.8));
+  aspect-ratio: var(--ratio, 0.8);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(43, 43, 58, 0.14);
+}
+.coloring-canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-action: pan-y; }
+.coloring-sparkles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.coloriage-done-msg {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  text-align: center;
+  font-weight: 700;
+  background: #d3f9d8;
+  color: #2b7a35;
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+.paint-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 -8px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  background: #fff;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -4px 16px rgba(43, 43, 58, 0.1);
+}
+.paint-tabs, .coloring-switch { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: #eef2ff; }
+.paint-tabs button, .coloring-switch button {
+  flex: 1;
+  min-height: 36px;
   padding: 0 6px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--ink);
   font: inherit;
+  font-size: 0.9rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
 }
-.coloring-switch button[aria-pressed="true"], .paint-tabs button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.paint-tabs button[aria-pressed="true"], .coloring-switch button[aria-pressed="true"] { background: var(--primary); color: #fff; }
 
-.paint-name { margin: -4px 0 0; font-weight: 700; text-align: center; }
-.paint-effects { display: flex; gap: 10px; width: 100%; }
-.paint-effects button {
-  flex: 1;
-  min-height: 44px;
-  border: 2px solid #dee2e6;
-  border-radius: 999px;
-  background: #fff;
-  color: var(--ink);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-.paint-effects button[aria-pressed="true"] { border-color: var(--primary); background: #e5ebff; color: var(--primary-dark); }
-
-.coloriage-toolbar {
-  background: #fff;
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: center;
-}
+/* deux rangées : les 18 couleurs se voient toutes en même temps */
 .color-palette {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  width: 100%;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 7px 6px;
+  align-content: center;
+  justify-items: center;
+  height: 88px;
+  padding: 0 3px;
 }
-.coloriage-buttons { display: flex; gap: 10px; width: 100%; flex-wrap: wrap; }
-.coloriage-buttons .btn { flex: 1; min-width: 130px; }
-.coloriage-buttons .btn:disabled { opacity: 0.45; cursor: default; }
+.color-palette[data-family="gradient"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.color-palette[data-family="pattern"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .color-swatch {
   width: 100%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 3px solid #fff;
+  max-width: 62px;
+  height: 36px;
+  border-radius: 14px;
+  border: 2px solid #fff;
   outline: 2px solid #dee2e6;
   cursor: pointer;
   padding: 0;
 }
-.color-palette[data-family="pattern"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.color-palette[data-family="pattern"] .color-swatch { aspect-ratio: 1.25; border-radius: 18px; }
-.color-palette[data-family="pattern"] .color-swatch.selected { transform: scale(1.04); }
-.color-swatch.selected { outline: 3px solid var(--ink); transform: scale(1.12); }
-.coloriage-done-msg {
-  text-align: center;
-  font-weight: 700;
-  font-size: 1.1rem;
-  background: #d3f9d8;
-  color: #2b7a35;
-  border-radius: 14px;
-  padding: 12px;
-  margin-top: 12px;
+.color-palette[data-family="pattern"] .color-swatch { max-width: none; height: 78px; border-radius: 18px; }
+.color-swatch.selected { outline: 3px solid var(--ink); transform: scale(1.08); }
+.color-palette[data-family="pattern"] .color-swatch.selected { transform: none; }
+
+.paint-options { display: flex; gap: 8px; align-items: center; }
+.paint-options .coloring-switch { flex: 1; }
+.paint-effect {
+  width: 52px;
+  height: 42px;
+  border: 2px solid #dee2e6;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  filter: grayscale(0.7);
+}
+.paint-effect[aria-pressed="true"] { border-color: var(--primary); background: #dbe4ff; filter: none; }
+
+.coloring-erase {
+  display: flex;
+  width: calc(100% - 16px);
+  margin: 28px auto calc(20px + env(safe-area-inset-bottom));
+  background: #e03131;
+  color: #fff;
+}
+
+/* petits écrans : une seule rangée de peintures, à faire glisser de côté */
+@media (max-height: 700px) {
+  .color-palette, .color-palette[data-family="gradient"] {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    height: 50px;
+    margin: 0 -12px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .color-palette::-webkit-scrollbar { display: none; }
+  .color-palette .color-swatch { flex: 0 0 40px; height: 38px; }
+  .color-palette[data-family="gradient"] .color-swatch { flex-basis: 52px; }
+  .color-palette[data-family="pattern"] .color-swatch { flex: 1; height: 44px; border-radius: 14px; }
 }
 
 /* ---------- objets cachés --------------------------------------------------- */
