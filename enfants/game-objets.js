@@ -75,6 +75,32 @@ const HIDDEN_SCENES = [
       { id: "mures", label: "Mûres", emoji: "🫐", x: 66.2, y: 85.2, r: 3.6 },
     ],
   },
+  {
+    id: "hypnos",
+    title: "Iris chez Hypnos",
+    image: "assets/objets/hypnos.jpg",
+    ratio: 1144 / 1375,
+    items: [
+      { id: "caducee", label: "Caducée", emoji: "⚕️", x: 17.3, y: 29.5, r: 7 },
+      { id: "chat", label: "Chat endormi", emoji: "🐱", x: 78, y: 56.8, r: 7.5 },
+      { id: "lune", label: "Croissant de lune", emoji: "🌙", x: 67.1, y: 9.1, r: 5 },
+      { id: "chouette", label: "Chouette blanche", emoji: "🦉", x: 93, y: 6.5, r: 6 },
+      { id: "attrape", label: "Attrape-rêves", emoji: "🕸️", x: 95, y: 21.5, r: 5.5 },
+      { id: "fiole", label: "Fiole suspendue", emoji: "🧪", x: 79.2, y: 15.2, r: 5 },
+      { id: "masque", label: "Masque de nuit", emoji: "😴", x: 56, y: 72.3, r: 7 },
+      { id: "sablier", label: "Sablier", emoji: "⏳", x: 37.3, y: 62.2, r: 6.5 },
+      { id: "lampe", label: "Lampe à huile", emoji: "🪔", x: 26, y: 64.6, r: 6 },
+      { id: "sphere", label: "Sphère des astres", emoji: "🌐", x: 79.3, y: 74.7, r: 8 },
+      { id: "cle", label: "Clé en or", emoji: "🗝️", x: 42.5, y: 82.5, r: 6 },
+      { id: "pavots", label: "Bol de graines de pavot", emoji: "🥣", x: 59.2, y: 82.2, r: 5.5 },
+      { id: "vase", label: "Vase antique", emoji: "🏺", x: 94, y: 69, r: 6 },
+      { id: "cristaux", label: "Cristaux violets", emoji: "🔮", x: 91.3, y: 79.8, r: 5 },
+      { id: "parchemin", label: "Parchemin", emoji: "📜", x: 77, y: 86.4, r: 7 },
+      { id: "plume", label: "Plume et encrier", emoji: "🪶", x: 90, y: 91.5, r: 7 },
+      { id: "broche", label: "Broche en lune", emoji: "🌜", x: 59, y: 48.6, r: 3.5 },
+      { id: "boucle", label: "Boucle d'oreille d'Iris", emoji: "✨", x: 42.6, y: 27.7, r: 3.2 },
+    ],
+  },
 ];
 
 const HUNT_HIT_RADIUS = 5.5; // % de la largeur de l'image, sauf override par objet (r)

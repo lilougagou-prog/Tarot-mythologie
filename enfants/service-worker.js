@@ -2,7 +2,7 @@
 // c'est ce qui rend le service worker "différent" aux yeux du navigateur et
 // déclenche la mise à jour (sinon le fetch de app.js reste servi depuis
 // l'ancien cache indéfiniment, même après un nouveau déploiement).
-const CACHE = "mini-olympe-v47";
+const CACHE = "mini-olympe-v48";
 const ASSETS = [
   "./",
   "./index.html",
@@ -48,6 +48,7 @@ const ASSETS = [
   "./assets/objets/jardin.jpg",
   "./assets/objets/etagere.jpg",
   "./assets/objets/magiciennes.jpg",
+  "./assets/objets/hypnos.jpg",
   "./assets/memo/zeus.jpg",
   "./assets/memo/hera.jpg",
   "./assets/memo/poseidon.jpg",
