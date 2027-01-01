@@ -657,7 +657,21 @@ main.screen { padding: 4px 16px 24px; }
 }
 
 .objets-screen .maze-levels { flex-wrap: wrap; }
-.hunt-scene-wrap { scroll-margin-top: 84px; }
+.hunt-scene-wrap, .objets-screen .objets-done-msg { scroll-margin-top: 84px; }
+.hunt-myth {
+  max-width: 620px;
+  margin: 12px auto 18px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #fff8e6;
+  color: #3d3320;
+  text-align: left;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.hunt-myth h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.objets-done-msg .hunt-myth p { margin: 0 0 8px; font-weight: 500; }
+.objets-done-msg .hunt-myth p:last-child { margin-bottom: 0; }
 .hunt-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .hunt-progress { font-weight: 700; color: var(--primary-dark); background: #fff; box-shadow: var(--shadow); border-radius: 999px; padding: 8px 16px; }
 

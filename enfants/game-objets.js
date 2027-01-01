@@ -5,54 +5,19 @@
 // pourcentage de la largeur/hauteur de l'image (repérées à l'œil sur la
 // scène). Pour ajouter une scène : déposer l'image dans assets/objets/,
 // repérer les coordonnées de chaque symbole, ajouter une entrée ci-dessous.
+// myth : la vraie légende, racontée quand tous les objets sont trouvés.
 // ============================================================================
 
 const HIDDEN_SCENES = [
   {
-    id: "jardin",
-    title: "Le jardin du temple",
-    image: "assets/objets/jardin.jpg",
-    ratio: 1000 / 890,
-    items: [
-      { id: "foudre", label: "Foudre de Zeus", emoji: "⚡", x: 41, y: 13 },
-      { id: "laurier", label: "Couronne de laurier", emoji: "🌿", x: 49, y: 92 },
-      { id: "trident", label: "Trident de Poséidon", emoji: "🔱", x: 18, y: 18 },
-      { id: "chouette", label: "Chouette d'Athéna", emoji: "🦉", x: 30, y: 21 },
-      { id: "lyre", label: "Lyre d'Apollon", emoji: "🎵", x: 78, y: 72 },
-      { id: "pegase", label: "Pégase", emoji: "🐎", x: 49, y: 24 },
-      { id: "grenade", label: "Grenade de Perséphone", emoji: "🔴", x: 39, y: 66 },
-      { id: "serpent", label: "Serpent d'Asclépios", emoji: "🐍", x: 7, y: 48 },
-      { id: "casque", label: "Casque grec", emoji: "🪖", x: 55, y: 75 },
-      { id: "vase", label: "Vase antique", emoji: "🏺", x: 6, y: 18 },
-      { id: "flamme", label: "Flamme olympique", emoji: "🔥", x: 88, y: 31 },
-      { id: "labyrinthe", label: "Labyrinthe du Minotaure", emoji: "🌀", x: 14, y: 62 },
-      { id: "navire", label: "Navire grec", emoji: "⛵", x: 24, y: 75 },
-    ],
-  },
-  {
-    id: "etagere",
-    title: "L'étagère aux trésors",
-    image: "assets/objets/etagere.jpg",
-    ratio: 1000 / 1122,
-    items: [
-      { id: "laurier", label: "Couronne de laurier", emoji: "🌿", x: 25, y: 11 },
-      { id: "chouette", label: "Chouette d'Athéna", emoji: "🦉", x: 52, y: 11 },
-      { id: "casque", label: "Casque grec", emoji: "🪖", x: 65, y: 10 },
-      { id: "vase", label: "Vase antique", emoji: "🏺", x: 12, y: 11 },
-      { id: "pegase", label: "Pégase", emoji: "🐎", x: 35, y: 29 },
-      { id: "lyre", label: "Lyre d'Apollon", emoji: "🎵", x: 50, y: 29 },
-      { id: "navire", label: "Navire grec", emoji: "⛵", x: 55, y: 49 },
-      { id: "trident", label: "Trident de Poséidon", emoji: "🔱", x: 70, y: 43 },
-      { id: "flamme", label: "Flamme olympique", emoji: "🔥", x: 9, y: 65 },
-      { id: "labyrinthe", label: "Labyrinthe du Minotaure", emoji: "🌀", x: 25, y: 65 },
-      { id: "grenade", label: "Grenade de Perséphone", emoji: "🔴", x: 56, y: 66 },
-      { id: "serpent", label: "Serpent d'Asclépios", emoji: "🐍", x: 81, y: 64 },
-    ],
-  },
-  {
     id: "magiciennes",
     title: "Les trois magiciennes",
     image: "assets/objets/magiciennes.jpg",
+    myth: [
+      "Hécate est la déesse de la magie. La nuit, elle éclaire les carrefours avec sa torche, et ses chiens noirs l'accompagnent.",
+      "Circé, la magicienne, a changé les compagnons d'Ulysse en cochons avec une potion ! Ulysse a réussi à les sauver. Médée, sa nièce, a aidé Jason et les Argonautes à prendre la Toison d'or, gardée par un dragon.",
+      "Et la pelote rouge ? Elle fait penser à Ariane, une cousine de Médée : son fil a aidé Thésée à sortir du Labyrinthe.",
+    ],
     ratio: 1144 / 1375,
     items: [
       { id: "torche", label: "Torche d'Hécate", emoji: "🔥", x: 36, y: 8.3, r: 6 },
@@ -79,6 +44,11 @@ const HIDDEN_SCENES = [
     id: "hypnos",
     title: "Iris chez Hypnos",
     image: "assets/objets/hypnos.jpg",
+    myth: [
+      "Hypnos est le dieu du sommeil. Il vit dans une grotte sombre et silencieuse, entourée de coquelicots.",
+      "Un jour, Héra lui envoie Iris, la messagère à l'écharpe arc-en-ciel. Il dort si bien qu'elle a du mal à le réveiller ! Elle lui demande d'envoyer un rêve à la reine Alcyone, pour lui dire que son mari ne reviendra pas de la mer.",
+      "Touchés par leur amour, les dieux ont réuni Alcyone et son mari en les changeant en oiseaux : les alcyons. L'attrape-rêves, lui, ne vient pas de Grèce : il a été inventé par les Ojibwés, un peuple d'Amérique du Nord.",
+    ],
     ratio: 1144 / 1375,
     items: [
       { id: "caducee", label: "Caducée", emoji: "⚕️", x: 17.3, y: 29.5, r: 7 },
@@ -105,6 +75,11 @@ const HIDDEN_SCENES = [
     id: "hesperides",
     title: "Le jardin des Hespérides",
     image: "assets/objets/hesperides.jpg",
+    myth: [
+      "Les Hespérides sont les nymphes du soir. Elles vivent tout à l'ouest du monde, là où le soleil se couche, et prennent soin du pommier aux pommes d'or, un cadeau de mariage pour Héra.",
+      "Le dragon Ladon, enroulé autour de l'arbre, le surveille jour et nuit. Et le paon ? C'est l'oiseau préféré d'Héra !",
+      "Héraclès a dû rapporter ces pommes : c'était l'un de ses douze travaux. On raconte que le géant Atlas est allé les cueillir, pendant qu'Héraclès portait le ciel à sa place !",
+    ],
     ratio: 1144 / 1375,
     items: [
       { id: "dragon", label: "Dragon Ladon", emoji: "🐉", x: 59, y: 14.3, r: 7 },
@@ -158,7 +133,11 @@ function renderObjetsGame(container) {
     <div class="hunt-checklist" id="hunt-checklist"></div>
     <div class="objets-done-msg" id="hunt-done" hidden>
       <p id="hunt-done-text"></p>
-      <button type="button" class="btn btn-primary" id="hunt-next">Manche suivante ▶</button>
+      <div class="hunt-myth">
+        <h2>📜 La vraie légende</h2>
+        <div id="hunt-myth-text"></div>
+      </div>
+      <button type="button" class="btn btn-primary" id="hunt-next">Tableau suivant ▶</button>
     </div>
   `;
   container.appendChild(wrap);
@@ -190,6 +169,7 @@ function renderObjetsGame(container) {
     sceneIndex = (sceneIndex + 1) % HIDDEN_SCENES.length;
     scenesEl.querySelectorAll(".level-btn").forEach((b, i) => b.classList.toggle("selected", i === sceneIndex));
     startScene();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
   wrap.querySelector("#hunt-hint").addEventListener("click", () => {
@@ -327,8 +307,10 @@ function renderObjetsGame(container) {
     celebrated = true;
     incGameCount("objets");
     confettiBurst();
-    doneTextEl.textContent = `🎉 Bravo ! Tu as retrouvé tous les symboles de « ${scene.title} » ! 🎉`;
+    doneTextEl.textContent = `🎉 Bravo ! Tu as retrouvé tous les objets de « ${scene.title} » ! 🎉`;
+    wrap.querySelector("#hunt-myth-text").innerHTML = scene.myth.map((text) => `<p>${text.replace(/ ([!?:;»])/g, "&nbsp;$1")}</p>`).join("");
     doneEl.hidden = false;
+    doneEl.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   startScene();
