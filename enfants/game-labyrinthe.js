@@ -126,7 +126,11 @@ function renderLabyrintheGame(container) {
     playerC = 0;
     playerR = 0;
     goalGod = randomGods(1)[0];
-    cellPx = Math.max(24, Math.floor(Math.min(46, (Math.min(window.innerWidth, 520) - 56) / cols)));
+    const shortSide = Math.min(window.innerWidth, window.innerHeight);
+    cellPx = shortSide >= 560
+      ? // tablette : aussi grand que possible, et valable dans les deux orientations
+        Math.floor(Math.min(84, (shortSide - 315) / cols))
+      : Math.max(24, Math.floor(Math.min(46, (Math.min(window.innerWidth, 520) - 56) / cols)));
 
     gridEl.style.gridTemplateColumns = `repeat(${cols}, ${cellPx}px)`;
     gridEl.style.gridTemplateRows = `repeat(${rows}, ${cellPx}px)`;

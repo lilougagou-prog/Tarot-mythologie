@@ -256,6 +256,7 @@ main.screen { padding: 4px 16px 24px; }
 .fiche-badge { width: 96px; height: 96px; margin: 0 auto 8px; color: var(--god-color, var(--primary)); }
 .fiche-portrait {
   width: 140px;
+  height: auto;
   aspect-ratio: 3 / 4;
   border-radius: 16px;
   overflow: hidden;
@@ -329,6 +330,11 @@ main.screen { padding: 4px 16px 24px; }
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 2px 12px rgba(43, 43, 58, 0.14);
+}
+/* iPad anciens (avant iPadOS 16), sans unités de conteneur */
+@supports not (width: 1cqw) {
+  .coloring-area { container-type: normal; }
+  .coloring-stage { width: 100%; max-width: calc((100vh - 270px) * var(--ratio, 0.8)); }
 }
 .coloring-canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-action: pan-y; }
 .coloring-sparkles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -928,4 +934,83 @@ main.screen { padding: 4px 16px 24px; }
 @media (max-width: 380px) {
   :root { font-size: 15.5px; }
   .game-grid { gap: 10px; }
+}
+
+/* ---------- tablettes (iPad) ---------------------------------------------------
+   min-height écarte les téléphones tournés en paysage. */
+@media (min-width: 744px) and (min-height: 560px) {
+  :root { font-size: 19px; }
+  #app { max-width: 960px; padding-bottom: 12px; }
+  main.screen { padding-bottom: 8px; }
+  .icon-btn { width: 50px; height: 50px; }
+  .is-coloring { --topbar: 66px; }
+
+  .game-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; }
+  .game-card { grid-column: span 2; padding: 22px 18px; }
+  .game-card:nth-child(n + 4) { grid-column: span 3; }
+  .god-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .fiche { max-width: 720px; margin: 0 auto; }
+  .fiche-portrait { width: 220px; }
+
+  .hunt-scene-wrap { width: min(100%, (100vh - 650px) * 1.12); min-width: 420px; margin-left: auto; margin-right: auto; }
+  .level-btn { min-height: 44px; padding: 8px 22px; }
+
+  .maze-banner { border-radius: 24px; padding: 6px 20px; }
+  .maze-frame { width: fit-content; margin-left: auto; margin-right: auto; padding: 18px 22px; }
+  .dpad { grid-template-columns: repeat(3, 76px); grid-template-rows: repeat(2, 76px); }
+
+  .memo-grid, .memo-grid-8 { --cols: 4; --rows: 3; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); max-width: calc((100vh - 230px) * 0.75 * var(--cols) / var(--rows)); margin-left: auto; margin-right: auto; }
+  .memo-grid-8 { --rows: 4; }
+
+  .attr-cards, .attr-gods { max-width: min(600px, (100vh - 300px) * 0.68); margin-left: auto; margin-right: auto; }
+
+  .color-palette { height: 104px; }
+  .color-swatch { max-width: 84px; height: 44px; }
+  .color-palette[data-family="pattern"] .color-swatch { height: 92px; }
+  .paint-tabs button, .coloring-switch button { min-height: 44px; font-size: 0.95rem; }
+  .paint-effect { width: 68px; height: 50px; }
+}
+
+@media (min-width: 744px) and (min-height: 560px) and (orientation: landscape) {
+  #app { max-width: 1240px; }
+  .game-card, .game-card:nth-child(n + 4) { grid-column: auto; }
+  .game-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .god-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+  /* coloriage : dessin à gauche, peintures à droite */
+  .coloring-first { flex-direction: row; align-items: stretch; gap: 16px; padding-bottom: 10px; }
+  .paint-dock { width: 340px; flex: none; align-self: center; margin: 0; padding: 16px; gap: 16px; border-radius: 24px; box-shadow: var(--shadow); }
+  .color-palette, .color-palette[data-family="gradient"] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; height: auto; margin: 0; padding: 4px; overflow: visible; }
+  .color-palette .color-swatch, .color-palette[data-family="gradient"] .color-swatch { height: 46px; width: 100%; }
+  .color-palette[data-family="pattern"] { grid-template-columns: minmax(0, 1fr); }
+  .color-palette[data-family="pattern"] .color-swatch { height: 84px; }
+  .paint-options { flex-wrap: wrap; }
+  .paint-options .coloring-switch { flex: 1 0 100%; }
+  .paint-effect { flex: 1; }
+
+  /* objets cachés : la scène à gauche, la liste à droite */
+  .objets-screen { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 20px; align-items: start; }
+  .objets-screen > .screen-intro, .objets-screen > .maze-levels { grid-column: 1 / -1; }
+  .objets-screen > .hunt-scene-wrap { grid-column: 1; grid-row: 3 / 5; width: min(100%, (100vh - 190px) * 1.12); min-width: 0; }
+  .objets-screen > .hunt-toolbar { grid-column: 2; grid-row: 3; }
+  .objets-screen > .hunt-checklist { grid-column: 2; grid-row: 4; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .objets-screen > .objets-done-msg { grid-column: 1 / -1; }
+
+  /* labyrinthe : flèches à droite, sous le pouce */
+  .maze-screen { display: grid; grid-template-columns: 1fr auto auto 1fr; column-gap: 40px; align-items: center; }
+  .maze-screen > * { grid-column: 1 / -1; }
+  .maze-screen > .screen-subintro { display: none; }
+  .maze-screen > .maze-frame { grid-column: 2; margin: 0; }
+  .maze-screen > .dpad { grid-column: 3; position: static; margin: 0; }
+
+  .memo-grid { --cols: 6; --rows: 2; }
+  .memo-grid-8 { --cols: 8; --rows: 2; }
+
+  /* attributs à gauche, dieux à droite */
+  .attr-screen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; align-items: start; }
+  .attr-screen > * { grid-column: 1 / -1; }
+  .attr-toolbar + .attr-section-label, .attr-screen > .attr-cards { grid-column: 1; }
+  .attr-cards + .attr-section-label, .attr-screen > .attr-gods { grid-column: 2; }
+  .attr-toolbar + .attr-section-label, .attr-cards + .attr-section-label { grid-row: 3; }
+  .attr-screen > .attr-cards, .attr-screen > .attr-gods { grid-row: 4; width: 100%; max-width: calc((100vh - 260px) * 1.1); }
 }

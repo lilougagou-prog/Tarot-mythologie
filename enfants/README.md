@@ -20,6 +20,9 @@ La galerie des dieux et les fiches détaillées utilisent aussi les portraits (`
 
 La progression (dieux découverts, coloriages terminés, parties jouées) est enregistrée dans `localStorage`, sur l'appareil de l'enfant.
 
+## Tablettes
+La fin de `styles.css` adapte tous les écrans à l'iPad, en portrait et en paysage (en paysage, coloriage, objets cachés, labyrinthe et attributs passent sur deux colonnes). `icon-180.png` est l'icône de l'écran d'accueil sur iPhone et iPad.
+
 ## Structure
 - `index.html` — structure de la page, chargement des polices (Baloo 2) et des scripts
 - `styles.css` — tous les styles

@@ -57,6 +57,11 @@ function renderMemoGame(container) {
   // le calque graphique d'une carte déjà retournée en 3D (perspective +
   // preserve-3d), laissant une bande vide même une fois la bonne taille
   // appliquée en layout — d'où le correctif.
+  // le nombre de colonnes dépend de l'écran (voir « tablettes » dans styles.css)
+  function columnCount() {
+    return getComputedStyle(gridEl).gridTemplateColumns.split(" ").length;
+  }
+
   function computeCardHeight(cols) {
     const gridW = gridEl.getBoundingClientRect().width;
     if (gridW <= 0) return null;
@@ -65,8 +70,7 @@ function renderMemoGame(container) {
   }
 
   function syncCardHeights() {
-    const cols = gridEl.classList.contains("memo-grid-8") ? 4 : 3;
-    const h = computeCardHeight(cols);
+    const h = computeCardHeight(columnCount());
     if (h) gridEl.style.setProperty("--memo-card-h", h + "px");
   }
 
@@ -101,7 +105,7 @@ function renderMemoGame(container) {
     // sur computeCardHeight) : la classe memo-grid-N ci-dessus doit déjà
     // être appliquée, car elle change le nombre de colonnes utilisé pour
     // le calcul.
-    const h = computeCardHeight(level.pairs === 8 ? 4 : 3);
+    const h = computeCardHeight(columnCount());
     if (h) gridEl.style.setProperty("--memo-card-h", h + "px");
     gridEl.innerHTML = "";
     cards.forEach((card) => {
