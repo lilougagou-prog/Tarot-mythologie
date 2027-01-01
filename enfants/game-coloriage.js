@@ -563,15 +563,37 @@ function renderColoriageCanvasGame(container, god) {
     };
   };
 
+  // Le dessin laisse la page défiler (touch-action: pan-y dans styles.css) :
+  // rien n'est colorié tant qu'on ne sait pas si le doigt tapote ou fait défiler.
+  //  - tapoter : colorie au moment où le doigt se relève ;
+  //  - glisser vers le haut ou le bas : fait défiler, ne colorie jamais ;
+  //  - glisser de côté en mode « Détails » : colorie les zones traversées, et
+  //    le doigt peut ensuite partir dans tous les sens.
+  const TAP_SLOP = 10; // tremblement toléré pour un tapotement (px à l'écran)
+
   canvas.addEventListener("pointerdown", (ev) => {
-    if (!zones || stroke) return;
-    canvas.setPointerCapture(ev.pointerId);
+    if (!zones || stroke || ev.button > 0) return;
     const { x, y } = pixelFromEvent(ev);
-    stroke = { pointerId: ev.pointerId, x, y, changes: [], started: false, detailsOnly: false };
-    paintAt(x, y);
+    stroke = {
+      pointerId: ev.pointerId, x, y, startX: x, startY: y, clientX: ev.clientX, clientY: ev.clientY,
+      changes: [], started: false, detailsOnly: false, mode: "tap",
+    };
   });
   canvas.addEventListener("pointermove", (ev) => {
-    if (wholeMode || !stroke || ev.pointerId !== stroke.pointerId) return;
+    if (!stroke || ev.pointerId !== stroke.pointerId || stroke.mode === "ignored") return;
+    if (stroke.mode === "tap") {
+      const dx = Math.abs(ev.clientX - stroke.clientX);
+      const dy = Math.abs(ev.clientY - stroke.clientY);
+      if (Math.max(dx, dy) < TAP_SLOP) return;
+      const sideways = dx > dy || ev.pointerType === "mouse";
+      if (wholeMode || !sideways) {
+        stroke.mode = "ignored";
+        return;
+      }
+      stroke.mode = "paint";
+      canvas.setPointerCapture(ev.pointerId);
+      paintAt(stroke.startX, stroke.startY);
+    }
     const { x, y } = pixelFromEvent(ev);
     const length = Math.hypot(x - stroke.x, y - stroke.y);
     if (length < 6) return;
@@ -586,16 +608,23 @@ function renderColoriageCanvasGame(container, god) {
     stroke.x = x;
     stroke.y = y;
   });
-  const endStroke = (ev) => {
+  canvas.addEventListener("pointerup", (ev) => {
     if (!stroke || ev.pointerId !== stroke.pointerId) return;
-    if (stroke.changes.length) history.push(stroke.changes);
-    if (stroke.changes.length) updateSparkles();
+    if (stroke.mode === "tap") paintAt(stroke.startX, stroke.startY);
+    if (stroke.changes.length) {
+      history.push(stroke.changes);
+      updateSparkles();
+    }
     stroke = null;
     undoBtn.disabled = !history.length;
     checkComplete();
-  };
-  canvas.addEventListener("pointerup", endStroke);
-  canvas.addEventListener("pointercancel", endStroke);
+  });
+  // le navigateur a pris la main pour faire défiler : on ne garde rien
+  canvas.addEventListener("pointercancel", (ev) => {
+    if (!stroke || ev.pointerId !== stroke.pointerId) return;
+    stroke.changes.reverse().forEach(([z, previous]) => setZone(z, previous));
+    stroke = null;
+  });
 
   undoBtn.addEventListener("click", () => {
     const changes = history.pop();
