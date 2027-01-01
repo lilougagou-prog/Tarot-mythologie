@@ -91,16 +91,21 @@ function col_downloadCanvas(canvas, filename) {
   }, "image/png");
 }
 
+// Seuls les dieux qui ont une illustration sont proposés, par ordre alphabétique.
+function coloringGods() {
+  return GODS.filter((g) => COLORING_IMAGES[g.id]).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+}
+
 function renderColoriagePicker(container) {
   const p = loadProgress();
   const intro = document.createElement("p");
   intro.className = "screen-intro";
-  intro.textContent = "Choisis un dieu ou un héros à colorier !";
+  intro.textContent = "Choisis un dieu ou une déesse à colorier !";
   container.appendChild(intro);
 
   const grid = document.createElement("div");
   grid.className = "god-grid";
-  GODS.forEach((g) => {
+  coloringGods().forEach((g) => {
     const done = p.coloriage.includes(g.id);
     const saved = loadDrawing(g.id);
     const illustration = (saved && saved.thumb) || COLORING_IMAGES[g.id];
@@ -124,8 +129,8 @@ function renderColoriagePicker(container) {
 
 function renderColoriageGame(container, godId) {
   const god = getGod(godId);
-  if (!god) {
-    container.innerHTML = `<p class="empty-msg">Ce personnage n'existe pas encore.</p>`;
+  if (!god || !COLORING_IMAGES[god.id]) {
+    container.innerHTML = `<p class="empty-msg">Ce coloriage n'existe pas encore.</p>`;
     return;
   }
   renderColoriageCanvasGame(container, god);

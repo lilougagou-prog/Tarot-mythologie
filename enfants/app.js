@@ -226,9 +226,9 @@ function renderFiche(container, id) {
       <div class="fiche-funfact-label">💡 Le sais-tu ?</div>
       <div>${god.funFact}</div>
     </div>
-    <div class="fiche-actions">
+    ${COLORING_IMAGES[god.id] ? `<div class="fiche-actions">
       <a class="btn btn-primary" href="#/coloriage/${god.id}">🎨 Colorier ${god.name}</a>
-    </div>
+    </div>` : ""}
     <div class="fiche-nav">
       <a href="#/dieu/${prev.id}" class="fiche-nav-btn">‹ ${prev.name}</a>
       <a href="#/galerie" class="fiche-nav-btn fiche-nav-mid">Galerie</a>
