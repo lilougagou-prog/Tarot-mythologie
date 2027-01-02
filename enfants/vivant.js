@@ -53,7 +53,7 @@ const LIVING = {
   ulysse: { face: [48, 26], shine: [[70, 44], [48, 81], [8, 66]], float: { motif: "rameau", colors: ["#8fbf5a", "#c8dc8a"] } },
   asclepios: { face: [60, 26], shine: [[36, 42], [15, 2], [16, 89]], float: { motif: "feuille", colors: ["#7fae4a", "#b9a0e0"] } },
   atlas: { face: [56, 22], zoom: 1.16, shine: [[59, 14], [40, 33], [55, 56], [7, 7]], float: { motif: "bulle", colors: ["#d8f4ff"], up: true } },
-  asterios: { face: [46, 15], shine: [[44, 3], [62, 36], [57, 75], [94, 8], [33, 75]], glow: [[99, 47, 22, "#ffd98a"]], float: { motif: "etoile", colors: ["#ffe066", "#ffffff"] } },
+  astraios: { face: [46, 15], shine: [[44, 3], [62, 36], [57, 75], [94, 8], [33, 75]], glow: [[99, 47, 22, "#ffd98a"]], float: { motif: "etoile", colors: ["#ffe066", "#ffffff"] } },
   boree: { face: [60, 13], shine: [[42, 26], [66, 53], [20, 60]], float: { motif: "braise", colors: ["#ffffff", "#dcecff"] } },
   persee: { face: [54, 22], shine: [[43, 57], [26, 59], [74, 67]], glow: [[98, 40, 26, "#ffe0a0"]], float: { motif: "aile", colors: ["#ffffff"] } },
   thesee: { face: [30, 17], zoom: 1.12, shine: [[17, 31], [22, 63], [33, 8]], glow: [[74, 33, 7, "#ff3030"], [85, 34, 7, "#ff3030"]], float: { motif: "braise", colors: ["#ffe0a0", "#ffc46b"], up: true } },

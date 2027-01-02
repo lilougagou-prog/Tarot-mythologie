@@ -55,7 +55,7 @@ const FAMILY_OTHERS = {
   jason: ["Jason", "Le chef des Argonautes", "⛵"],
   tithon: ["Tithon", "Un prince de Troie", "🦗"],
   endymion: ["Endymion", "Le berger endormi", "🐑"],
-  astraios: ["Astraios", "Le Titan des étoiles", "🌟"],
+  asterios: ["Astérios", "Un roi de Crète", "👑"],
   zephyr: ["Zéphyr", "Le vent doux de l'ouest", "🍃"],
   notos: ["Notos", "Le vent du sud", "🌧️"],
   orithye: ["Orithye", "Une princesse d'Athènes", "👸"],
@@ -131,12 +131,13 @@ const FAMILY_COUPLES = [
 ];
 
 const FAMILY_NOTES = {
+  astraios: "Persès, le papa d'Hécate, est son frère : Astréos est donc l'oncle d'Hécate !",
   hector: "Son oncle Tithon est l'amoureux d'Éos, la déesse de l'aurore !",
   ulysse: "Hermès, le dieu le plus malin, est son arrière-grand-père : voilà d'où vient sa ruse !",
   asclepios: "Apollon est son papa, et Hygie, la déesse de la santé, est sa fille. On soigne de père en fille !",
   atlas: "Ses parents ont eu cinq fois des jumeaux : dix garçons, qui sont devenus les dix rois de l'Atlantide !",
   asterios: "Astérios est le papa adoptif de Minos, dont le papa de naissance est Zeus.",
-  boree: "Sa maman est Éos, l'aurore, et son papa Astraios, le Titan des étoiles. Hécate est sa cousine !",
+  boree: "Sa maman est Éos, l'aurore, et son papa Astréos, le Titan des étoiles. Hécate est sa cousine !",
   persee: "Persée est l'arrière-grand-père d'Héraclès : une vraie famille de héros !",
   thesee: "Dans une autre version, son papa est Poséidon. Ariane, qui lui a donné le fil, est la fille du roi Minos.",
   zeus: "Zeus est le plus jeune de ses frères et sœurs, et pourtant c'est lui le roi ! Chez les dieux, il arrive souvent qu'on se marie en famille.",

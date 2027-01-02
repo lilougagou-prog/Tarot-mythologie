@@ -512,18 +512,18 @@ const GODS = [
       "Ne le confonds pas avec l'autre Atlas, le géant qui porte le ciel sur ses épaules : ils ont juste le même nom !",
   },
   {
-    id: "asterios",
-    name: "Astérios",
-    title: "Le roi étoilé de Crète",
-    domain: "La Crète et les étoiles",
+    id: "astraios",
+    name: "Astréos",
+    title: "Le Titan des étoiles",
+    domain: "Les étoiles et le crépuscule",
     symbol: "etoile",
     symbolName: "L'étoile",
     color: "#a86a00",
     accent: "#fff0c2",
     description:
-      "Astérios est un roi de Crète, et son nom veut dire « l'étoilé ». Il a épousé la princesse Europe et a élevé ses fils, dont Minos, comme ses propres enfants.",
+      "Astréos est le Titan des étoiles et du crépuscule, le moment où le ciel s'assombrit et où les premières étoiles s'allument. Son nom veut dire « l'étoilé ».",
     funFact:
-      "Le Minotaure, le monstre du Labyrinthe, portait le même nom que lui : Astérios !",
+      "Avec Éos, la déesse de l'aurore, il a eu des enfants extraordinaires : les vents, comme Borée, et toutes les étoiles du ciel !",
   },
   {
     id: "boree",
@@ -648,7 +648,7 @@ const GALLERY_IMAGES = {
   ulysse: "assets/galerie/ulysse.jpg",
   asclepios: "assets/galerie/asclepios.jpg",
   atlas: "assets/galerie/atlas.jpg",
-  asterios: "assets/galerie/asterios.jpg",
+  astraios: "assets/galerie/astraios.jpg",
   boree: "assets/galerie/boree.jpg",
   persee: "assets/galerie/persee.jpg",
   thesee: "assets/galerie/thesee.jpg",
