@@ -455,6 +455,118 @@ const GODS = [
     funFact:
       "Andromède, Persée et ses parents, Céphée et Cassiopée, sont tous devenus des constellations : tu peux les chercher dans le ciel !",
   },
+  {
+    id: "hector",
+    name: "Hector",
+    title: "Le prince de Troie",
+    domain: "Le courage et la famille",
+    symbol: "casque",
+    symbolName: "Le casque à panache",
+    color: "#9c1c31",
+    accent: "#ffe3e3",
+    description:
+      "Hector est le prince de Troie et le plus grand défenseur de sa ville. Il est très courageux, mais aussi très doux avec sa femme Andromaque et leur petit garçon.",
+    funFact:
+      "Un jour, son bébé a eu peur du grand panache de son casque. Hector a ri, puis il l'a enlevé pour prendre son fils dans ses bras !",
+  },
+  {
+    id: "ulysse",
+    name: "Ulysse",
+    title: "Le héros aux mille ruses",
+    domain: "La ruse et les voyages",
+    symbol: "navire",
+    symbolName: "Le navire",
+    color: "#2f7d4a",
+    accent: "#d3f9d8",
+    description:
+      "Ulysse est le roi de l'île d'Ithaque et le plus rusé des héros grecs. C'est lui qui a eu l'idée du grand cheval de bois pour entrer dans Troie !",
+    funFact:
+      "Après la guerre, il a mis dix ans à rentrer chez lui ! Il est arrivé déguisé en mendiant, mais son vieux chien Argos l'a reconnu tout de suite.",
+  },
+  {
+    id: "asclepios",
+    name: "Asclépios",
+    title: "Le dieu de la médecine",
+    domain: "Les soins et les plantes qui guérissent",
+    symbol: "batonserpent",
+    symbolName: "Le bâton au serpent",
+    color: "#4f7a28",
+    accent: "#e4f5c8",
+    description:
+      "Asclépios est le fils d'Apollon et le papa d'Hygie. C'est le centaure Chiron qui lui a appris à soigner les malades avec des plantes.",
+    funFact:
+      "Son bâton entouré d'un serpent est toujours le symbole des médecins aujourd'hui. Tu peux le chercher chez le docteur !",
+  },
+  {
+    id: "atlas",
+    name: "Atlas",
+    title: "Le premier roi de l'Atlantide",
+    domain: "La cité sous les flots",
+    symbol: "palais",
+    symbolName: "Le palais de l'Atlantide",
+    color: "#1864ab",
+    accent: "#d0ebff",
+    description:
+      "Atlas est le fils aîné de Poséidon. Son papa a fait de lui le premier roi de l'Atlantide, une île merveilleuse dont Platon a raconté l'histoire. Un jour, elle a disparu sous la mer !",
+    funFact:
+      "Ne le confonds pas avec l'autre Atlas, le géant qui porte le ciel sur ses épaules : ils ont juste le même nom !",
+  },
+  {
+    id: "asterios",
+    name: "Astérios",
+    title: "Le roi étoilé de Crète",
+    domain: "La Crète et les étoiles",
+    symbol: "etoile",
+    symbolName: "L'étoile",
+    color: "#a86a00",
+    accent: "#fff0c2",
+    description:
+      "Astérios est un roi de Crète, et son nom veut dire « l'étoilé ». Il a épousé la princesse Europe et a élevé ses fils, dont Minos, comme ses propres enfants.",
+    funFact:
+      "Le Minotaure, le monstre du Labyrinthe, portait le même nom que lui : Astérios !",
+  },
+  {
+    id: "boree",
+    name: "Borée",
+    title: "Le dieu du vent du nord",
+    domain: "L'hiver et le vent glacé",
+    symbol: "vent",
+    symbolName: "Le vent",
+    color: "#3b5b8c",
+    accent: "#dbe9ff",
+    description:
+      "Borée est le vent du nord. Quand il souffle, il apporte le froid, la neige et l'hiver. Il habite très loin au nord, dans les montagnes de Thrace.",
+    funFact:
+      "Ses frères aussi sont des vents : Zéphyr, le vent doux de l'ouest, et Notos, le vent du sud qui amène la pluie !",
+  },
+  {
+    id: "persee",
+    name: "Persée",
+    title: "Le vainqueur de Méduse",
+    domain: "Le courage et l'aventure",
+    symbol: "epee",
+    symbolName: "L'épée",
+    color: "#b35900",
+    accent: "#ffe8cc",
+    description:
+      "Persée a vaincu Méduse sans jamais croiser son regard : il la regardait dans le reflet de son bouclier ! Sur le chemin du retour, il a sauvé la princesse Andromède.",
+    funFact:
+      "Il avait un équipement incroyable : des sandales ailées pour voler, et le casque d'Hadès qui rend invisible !",
+  },
+  {
+    id: "thesee",
+    name: "Thésée",
+    title: "Le héros du Labyrinthe",
+    domain: "Le courage et le Labyrinthe",
+    symbol: "pelote",
+    symbolName: "La pelote de fil rouge",
+    color: "#c92a2a",
+    accent: "#ffe3e3",
+    description:
+      "Thésée est un prince d'Athènes. Il est entré dans le Labyrinthe pour affronter le Minotaure, et il a retrouvé la sortie grâce au fil rouge que lui avait donné Ariane.",
+    funFact:
+      "On dit encore « suivre le fil d'Ariane » quand quelque chose nous aide à ne pas nous perdre. Et toi, sauras-tu sortir du labyrinthe dans le jeu ?",
+  },
 ];
 
 // Ordre alphabétique partout, sans compter l'article (« Les Hespérides » à H).
@@ -532,6 +644,14 @@ const GALLERY_IMAGES = {
   achille: "assets/galerie/achille.jpg",
   graces: "assets/galerie/graces.jpg",
   andromede: "assets/galerie/andromede.jpg",
+  hector: "assets/galerie/hector.jpg",
+  ulysse: "assets/galerie/ulysse.jpg",
+  asclepios: "assets/galerie/asclepios.jpg",
+  atlas: "assets/galerie/atlas.jpg",
+  asterios: "assets/galerie/asterios.jpg",
+  boree: "assets/galerie/boree.jpg",
+  persee: "assets/galerie/persee.jpg",
+  thesee: "assets/galerie/thesee.jpg",
 };
 const galleryPortrait = (id) => GALLERY_IMAGES[id];
 // seconds portraits, montrés à côté du premier sur la fiche

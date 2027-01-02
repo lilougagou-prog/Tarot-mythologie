@@ -5,7 +5,7 @@ Application web (PWA) pour enfants dès 6 ans, pour découvrir les dieux et hér
 Pour la tester en local : servir ce dossier avec n'importe quel serveur statique (ex. `npx serve enfants` ou `python3 -m http.server` depuis `enfants/`) et ouvrir `index.html`. Le déploiement se fait comme un site statique classique, à l'adresse `/enfants/`.
 
 ## Contenu
-32 fiches (les 12 Olympiens + Hadès, Perséphone, Héraclès, Hestia, Circé, Hygie, Hécate, Iris, Médée, Hélios, Éos, Méduse, Hébé, Ilithyie, les Hespérides, Amphitrite, Séléné, Achille, les Trois Grâces et Andromède), chacune avec un nom, un titre, un domaine, un symbole, une description et une « info rigolote », pensées pour un enfant de 6 ans (pas de scène violente ou effrayante). Tous ont un portrait (`GALLERY_IMAGES`, `assets/galerie/`, 480 × 640) ; 20 ont aussi une carte-attribut (`ATTRIBUTE_IMAGES`, `assets/memo/*-attr.jpg`) et un visage en gros plan (`assets/visages/`).
+40 fiches (les 12 Olympiens + Hadès, Perséphone, Héraclès, Hestia, Circé, Hygie, Hécate, Iris, Médée, Hélios, Éos, Méduse, Hébé, Ilithyie, les Hespérides, Amphitrite, Séléné, Achille, les Trois Grâces, Andromède, Hector, Ulysse, Asclépios, Atlas (roi de l'Atlantide), Astérios, Borée, Persée et Thésée), chacune avec un nom, un titre, un domaine, un symbole, une description et une « info rigolote », pensées pour un enfant de 6 ans (pas de scène violente ou effrayante). Tous ont un portrait (`GALLERY_IMAGES`, `assets/galerie/`, 480 × 640) ; 20 ont aussi une carte-attribut (`ATTRIBUTE_IMAGES`, `assets/memo/*-attr.jpg`) et un visage en gros plan (`assets/visages/`).
 
 Les portraits de la galerie sont recadrés au ratio 3/4 sur le personnage ; les gros plans de « Retrouve les attributs » cachent exprès l'attribut.
 
